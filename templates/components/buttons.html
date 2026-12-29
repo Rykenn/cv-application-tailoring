@@ -1,0 +1,33 @@
+{% macro primary_button(label, type="button", attrs="", extra_class="", disabled=false) -%}
+<button type="{{ type }}"
+        class="btn-primary-app {{ extra_class }}"
+        {% if disabled %}disabled{% endif %}
+        {{ attrs | safe }}>
+  {{ label }}
+</button>
+{%- endmacro %}
+
+{% macro outline_button(label, type="button", attrs="", extra_class="", size="md", disabled=false) -%}
+<button type="{{ type }}"
+        class="btn-outline-app {% if size == 'sm' %}btn-sm{% endif %} {{ extra_class }}"
+        {% if disabled %}disabled{% endif %}
+        {{ attrs | safe }}>
+  {{ label }}
+</button>
+{%- endmacro %}
+
+{% macro ghost_button(label, type="button", attrs="", extra_class="", size="md") -%}
+<button type="{{ type }}"
+        class="btn-ghost-app {% if size == 'sm' %}btn-sm{% endif %} {{ extra_class }}"
+        {{ attrs | safe }}>
+  {{ label }}
+</button>
+{%- endmacro %}
+
+{% macro link_outline(label, href, extra_class="", size="md", attrs="") -%}
+<a href="{{ href }}"
+   class="btn-outline-app {% if size == 'sm' %}btn-sm{% endif %} {{ extra_class }}"
+   {{ attrs | safe }}>
+  {{ label }}
+</a>
+{%- endmacro %}

@@ -1,0 +1,31 @@
+{% macro field_label(for_id, label, hint="") -%}
+<div class="flex items-baseline justify-between gap-2 mb-1">
+  <label for="{{ for_id }}" class="text-xs font-medium text-[var(--text-muted)]">{{ label }}</label>
+  {% if hint %}<span class="text-xs text-[var(--text-muted)]">{{ hint }}</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro text_input(name, id, label, value="", placeholder="", required=false, type="text", hint="") -%}
+<div>
+  {{ field_label(id, label, hint) }}
+  <input id="{{ id }}"
+         name="{{ name }}"
+         type="{{ type }}"
+         value="{{ value }}"
+         placeholder="{{ placeholder }}"
+         {% if required %}required{% endif %}
+         class="app-input">
+</div>
+{%- endmacro %}
+
+{% macro textarea_input(name, id, label, value="", placeholder="", rows=5, required=false, hint="") -%}
+<div>
+  {{ field_label(id, label, hint) }}
+  <textarea id="{{ id }}"
+            name="{{ name }}"
+            rows="{{ rows }}"
+            placeholder="{{ placeholder }}"
+            {% if required %}required{% endif %}
+            class="app-input resize-y">{{ value }}</textarea>
+</div>
+{%- endmacro %}

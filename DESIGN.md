@@ -1,7 +1,7 @@
 # DESIGN.md — CV and Application Tailoring App
 
 ## 1. Foundation & Mood
-- **App Type:** PyHAT web apps (FastAPI + Jinja2 + HTMX + Alpine.js + Tailwind v4).
+- **App Type:** PyHAT web app (FastAPI + Jinja2 + HTMX + Alpine.js + Tailwind v4) for uploading existing base CV and Job Descriptions, getting an updated tailored CV with room to edit which can output to docx and pdf. Then the ability based on the JD and updated CV to generated tailored Cover Letter, Application Question Answers and automated Salary Expectation research.
 - **Mood & Density:** Crisp neutral tool — clean grays, 1px hairline borders, one restrained accent, **balanced** density (comfortable padding, clear breathing room).
 - **Components:** Basecoat UI (`basecoat-css`, ref: `https://basecoatui.com/llms.txt`). Call `window.basecoat.initAll()` after HTMX swaps. Use Pines UI copy-paste snippets only for Alpine modals/drawers/command palettes not covered by Basecoat.
 - **Theme:** Light & dark mode following system preference (`prefers-color-scheme`), with an optional manual toggle.

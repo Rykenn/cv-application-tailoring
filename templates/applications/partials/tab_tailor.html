@@ -1,0 +1,690 @@
+{% from "components/alerts.html" import banner %}
+{% from "components/badges.html" import pill %}
+
+<script type="application/json" id="tailor-bootstrap">{{ tailor_bootstrap | tojson }}</script>
+
+<div x-data="tailorWorkspace()" class="space-y-4">
+
+  {% if tailor_error %}
+    {{ banner(tailor_error, tone="error", title="Tailoring could not complete") }}
+  {% endif %}
+
+  <!-- Tailor Control Bar (Strictly ONE primary filled button per view) -->
+  <div class="app-panel p-4 space-y-3">
+    <form hx-post="/applications/{{ app_data.id }}/tailor"
+          hx-target="#workspace-tab-content"
+          hx-swap="innerHTML"
+          hx-indicator="#tailor-run-indicator"
+          class="flex flex-col lg:flex-row lg:items-end gap-3">
+      <div class="flex-1 min-w-0">
+        <label for="steering-note" class="block text-xs font-medium text-[var(--text-muted)] mb-1">
+          Tailoring focus / steering note (optional)
+        </label>
+        <input id="steering-note"
+               name="steering_note"
+               type="text"
+               value="{{ app_data.steering_note }}"
+               placeholder="e.g. Emphasise Databricks, Unity Catalog governance, and FinOps savings; keep to 2 pages"
+               class="app-input">
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 lg:shrink-0">
+        <span id="tailor-run-indicator" class="htmx-indicator items-center gap-1.5 text-xs text-[var(--text-muted)]">
+          <span class="spinner-sm"></span> Analysing with {{ app_settings.model_tailor }}…
+        </span>
+
+        {% if app_data.proposal %}
+          <button type="submit"
+                  name="reset_all"
+                  value="false"
+                  class="btn-outline-app"
+                  {% if not has_gemini_api_key %}disabled title="Configure GEMINI_API_KEY in .env"{% endif %}>
+            Re-run (keep approved)
+          </button>
+          <button type="submit"
+                  name="reset_all"
+                  value="true"
+                  onclick="return confirm('Discard your current approvals and regenerate all recommendations from scratch?');"
+                  class="btn-ghost-app text-xs"
+                  {% if not has_gemini_api_key %}disabled{% endif %}>
+            Reset &amp; re-run
+          </button>
+          <button type="button"
+                  @click="flushAndNavigate('/applications/{{ app_data.id }}/export/cv.docx')"
+                  class="btn-outline-app">
+            Export DOCX
+          </button>
+          {% if pdf_available %}
+            <button type="button"
+                    @click="flushAndNavigate('/applications/{{ app_data.id }}/export/cv.pdf')"
+                    class="btn-primary-app">
+              Export PDF
+            </button>
+          {% else %}
+            <button type="button"
+                    @click="flushAndNavigate('/applications/{{ app_data.id }}/export/cv/print')"
+                    class="btn-primary-app">
+              Print / Save PDF
+            </button>
+          {% endif %}
+        {% else %}
+          <button type="button"
+                  @click="flushAndNavigate('/applications/{{ app_data.id }}/export/cv.docx')"
+                  class="btn-outline-app">
+            Export DOCX
+          </button>
+          <button type="submit"
+                  name="reset_all"
+                  value="false"
+                  class="btn-primary-app"
+                  {% if not has_gemini_api_key %}disabled title="Configure GEMINI_API_KEY in .env"{% endif %}>
+            Run CV tailoring
+          </button>
+        {% endif %}
+      </div>
+    </form>
+
+    <!-- Status Strip -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)] text-xs text-[var(--text-muted)]">
+      <div class="flex flex-wrap items-center gap-3">
+        <template x-if="proposal">
+          <span class="tabular-nums">
+            Reviewed: <strong class="text-[var(--text-primary)]" x-text="reviewProgress.reviewed"></strong> / <span x-text="reviewProgress.total"></span>
+          </span>
+        </template>
+        <template x-if="proposal">
+          <button type="button" @click="acceptAllVerified()" class="underline text-[var(--accent)] cursor-pointer">
+            Accept all verified suggestions
+          </button>
+        </template>
+        <form method="post" action="/applications/{{ app_data.id }}/sync-master" class="inline">
+          <button type="submit" class="underline hover:text-[var(--text-primary)] cursor-pointer">
+            Sync latest Master CV
+          </button>
+        </form>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <span x-show="saveState === 'saving'" class="inline-flex items-center gap-1 text-[var(--text-muted)]">
+          <span class="spinner-sm"></span> Saving…
+        </span>
+        <span x-show="saveState === 'dirty'" class="text-[var(--status-warn)]">Unsaved edits…</span>
+        <span x-show="saveState === 'saved'" class="text-[var(--status-success)]">Saved</span>
+        <span x-show="saveState === 'error'" class="text-[var(--status-error)]">
+          Auto-save failed — <button type="button" @click="saveNow()" class="underline">Retry</button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Edit / Preview Switcher (390px zero-horizontal-scroll) -->
+  <div class="lg:hidden flex items-center gap-1 p-1 app-well">
+    <button type="button"
+            @click="mobileView = 'editor'"
+            :class="mobileView === 'editor' ? 'bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border)]' : 'text-[var(--text-muted)]'"
+            class="flex-1 py-1.5 text-xs font-medium rounded-md transition-colors">
+      Diff Editor
+    </button>
+    <button type="button"
+            @click="mobileView = 'preview'"
+            :class="mobileView === 'preview' ? 'bg-[var(--surface)] text-[var(--text-primary)] border border-[var(--border)]' : 'text-[var(--text-muted)]'"
+            class="flex-1 py-1.5 text-xs font-medium rounded-md transition-colors">
+      Live CV Preview
+    </button>
+  </div>
+
+  <!-- Main Desktop Split Pane -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- LEFT PANE: Granular Diff Editor -->
+    <div class="lg:col-span-6 space-y-5 min-w-0" :class="mobileView === 'preview' ? 'hidden lg:block' : 'block'">
+
+      <template x-if="!proposal">
+        <div class="app-panel p-6 space-y-3">
+          <h2 class="text-sm font-semibold text-[var(--text-primary)]">Ready to tailor against this Job Description</h2>
+          <p class="text-sm text-[var(--text-muted)]">
+            Click <strong>Run CV tailoring</strong> above to analyse the JD against your Master CV and Extended Evidence doc.
+            Gemini will propose granular, evidence-linked changes for your headline, summary, skills, and role bullets — while isolating unsupported JD requirements into a separate Gaps list.
+          </p>
+          <p class="text-xs text-[var(--text-muted)]">
+            Your current Master CV is already previewed on the right and ready to export at any time.
+          </p>
+        </div>
+      </template>
+
+      <template x-if="proposal">
+        <div class="space-y-5">
+
+          <!-- Overall Fit Summary -->
+          <div x-show="proposal.overall_fit_notes" class="app-well px-4 py-3 text-sm text-[var(--text-primary)]">
+            <span class="text-xs font-medium text-[var(--text-muted)] block mb-1">Fit assessment</span>
+            <span x-text="proposal.overall_fit_notes"></span>
+          </div>
+
+          <!-- 1. Header Headline Diff -->
+          <section class="app-panel overflow-hidden">
+            <div class="px-4 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--surface-subtle)]">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-semibold text-[var(--text-primary)]">Header Headline</h2>
+                <span class="status-pill"
+                      :class="{
+                        'status-pill-success': decisions.header.status === 'accepted' || decisions.header.status === 'edited',
+                        'status-pill-warn': decisions.header.status === 'pending'
+                      }"
+                      x-text="decisions.header.status === 'pending' ? 'Pending review' : (decisions.header.status === 'accepted' ? 'Using suggestion' : (decisions.header.status === 'edited' ? 'Custom edit' : 'Using original'))"></span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" @click="setHeaderStatus('accepted')"
+                        :class="decisions.header.status === 'accepted' ? 'border-[var(--accent)] text-[var(--accent)]' : ''"
+                        class="btn-outline-app btn-sm">Accept</button>
+                <button type="button" @click="setHeaderStatus('rejected')"
+                        :class="decisions.header.status === 'rejected' ? 'border-[var(--text-primary)]' : ''"
+                        class="btn-outline-app btn-sm">Keep original</button>
+                <button type="button" @click="startEditHeader()" class="btn-ghost-app btn-sm">Edit</button>
+              </div>
+            </div>
+            <div class="p-4 space-y-2.5 text-sm">
+              <div class="text-xs text-[var(--text-muted)]">
+                <span class="font-medium">Original:</span> <span x-text="master.header?.headline"></span>
+              </div>
+              <div class="text-sm text-[var(--text-primary)] font-medium"
+                   x-html="diffHtml(master.header?.headline, proposal.header?.proposed_headline)"></div>
+              <p class="text-xs text-[var(--text-muted)]" x-text="proposal.header?.rationale"></p>
+              <div x-show="editingHeader" x-cloak class="pt-2">
+                <input type="text"
+                       x-model="decisions.header.custom_text"
+                       @input="decisions.header.status = 'edited'; scheduleSave()"
+                       class="app-input text-sm">
+              </div>
+            </div>
+          </section>
+
+          <!-- 2. Summary Rewrite Diff -->
+          <section class="app-panel overflow-hidden">
+            <div class="px-4 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2 bg-[var(--surface-subtle)]">
+              <div class="flex items-center gap-2">
+                <h2 class="text-sm font-semibold text-[var(--text-primary)]">Professional Summary</h2>
+                <span class="status-pill"
+                      :class="{
+                        'status-pill-success': decisions.summary.status === 'accepted' || decisions.summary.status === 'edited',
+                        'status-pill-warn': decisions.summary.status === 'pending'
+                      }"
+                      x-text="decisions.summary.status === 'pending' ? 'Pending review' : (decisions.summary.status === 'accepted' ? 'Using suggestion' : (decisions.summary.status === 'edited' ? 'Custom edit' : 'Using original'))"></span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button"
+                        @click="summaryDiffMode = summaryDiffMode === 'inline' ? 'side' : 'inline'"
+                        class="btn-ghost-app btn-sm"
+                        x-text="summaryDiffMode === 'inline' ? 'Side-by-side' : 'Inline diff'"></button>
+                <button type="button" @click="setSummaryStatus('accepted')"
+                        :class="decisions.summary.status === 'accepted' ? 'border-[var(--accent)] text-[var(--accent)]' : ''"
+                        class="btn-outline-app btn-sm">Accept</button>
+                <button type="button" @click="setSummaryStatus('rejected')" class="btn-outline-app btn-sm">Keep original</button>
+                <button type="button" @click="startEditSummary()" class="btn-ghost-app btn-sm">Edit</button>
+              </div>
+            </div>
+
+            <div class="p-4 space-y-3 text-sm">
+              <div x-show="summaryDiffMode === 'inline'"
+                   class="whitespace-pre-line leading-6 text-[var(--text-primary)]"
+                   x-html="diffHtml(master.summary, proposal.summary?.proposed_summary)"></div>
+
+              <div x-show="summaryDiffMode === 'side'" x-cloak class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                <div class="app-well p-3 space-y-1">
+                  <span class="font-medium text-[var(--text-muted)]">Master CV</span>
+                  <div class="whitespace-pre-line leading-5 text-[var(--text-primary)]" x-text="master.summary"></div>
+                </div>
+                <div class="app-well p-3 space-y-1">
+                  <span class="font-medium text-[var(--accent)]">Recommended</span>
+                  <div class="whitespace-pre-line leading-5 text-[var(--text-primary)]" x-text="proposal.summary?.proposed_summary"></div>
+                </div>
+              </div>
+
+              <p class="text-xs text-[var(--text-muted)]" x-text="proposal.summary?.rationale"></p>
+
+              <div x-show="editingSummary" x-cloak class="pt-1">
+                <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Edit summary inline (separate paragraphs with a blank line)</label>
+                <textarea rows="5"
+                          x-model="decisions.summary.custom_text"
+                          @input="decisions.summary.status = 'edited'; scheduleSave()"
+                          class="app-input text-sm resize-y"></textarea>
+              </div>
+            </div>
+          </section>
+
+          <!-- 3. Technical Skills Tailoring -->
+          <section class="app-panel overflow-hidden">
+            <div class="px-4 py-3 border-b border-[var(--border)] bg-[var(--surface-subtle)] flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-[var(--text-primary)]">Technical Skills</h2>
+              <span class="text-xs text-[var(--text-muted)]">Proven skills only (Master CV + verified evidence)</span>
+            </div>
+            <div class="divide-y divide-[var(--border)]">
+              <template x-for="sg in master.skill_groups || []" :key="sg.id">
+                <div class="p-4 space-y-2" x-data="{ get sgProp() { return getSkillGroupProposal(sg.id); }, get sgDec() { return getSkillGroupDecision(sg.id); } }">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="text-sm font-medium text-[var(--text-primary)]" x-text="sg.category"></span>
+                      <template x-if="sgProp">
+                        <span class="status-pill"
+                              :class="{
+                                'status-pill-success': sgDec.status === 'accepted' || sgDec.status === 'edited',
+                                'status-pill-warn': sgDec.status === 'pending'
+                              }"
+                              x-text="sgDec.status === 'pending' ? 'Pending review' : (sgDec.status === 'accepted' ? 'Using suggestion' : (sgDec.status === 'edited' ? 'Custom edit' : 'Using original'))"></span>
+                      </template>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <template x-if="sgProp">
+                        <button type="button" @click="setSkillGroupStatus(sg.id, 'accepted')"
+                                :class="sgDec.status === 'accepted' ? 'border-[var(--accent)] text-[var(--accent)]' : ''"
+                                class="btn-outline-app btn-sm">Accept</button>
+                      </template>
+                      <template x-if="sgProp">
+                        <button type="button" @click="setSkillGroupStatus(sg.id, 'rejected')" class="btn-outline-app btn-sm">Keep original</button>
+                      </template>
+                      <button type="button" @click="startEditSkillGroup(sg)" class="btn-ghost-app btn-sm">Edit</button>
+                    </div>
+                  </div>
+
+                  <div class="text-xs text-[var(--text-muted)]">
+                    <span class="font-medium">Original:</span> <span x-text="(sg.skills || []).join(', ')"></span>
+                  </div>
+
+                  <template x-if="sgProp">
+                    <div class="space-y-1.5">
+                      <div class="text-xs text-[var(--text-primary)]">
+                        <span class="font-medium text-[var(--accent)]">Proposed:</span>
+                        <span x-text="(sgProp.ordered_skills || []).join(', ')"></span>
+                      </div>
+                      <template x-for="ev in sgProp.added_from_evidence || []" :key="ev.skill">
+                        <div class="text-xs app-well px-2.5 py-1.5 flex flex-wrap items-start gap-2">
+                          <span class="status-pill" :class="ev.verification_status === 'verified' ? 'status-pill-success' : 'status-pill-warn'"
+                                x-text="ev.verification_status === 'verified' ? 'Verified evidence' : 'Check quote'"></span>
+                          <span class="font-medium text-[var(--text-primary)]" x-text="'+ ' + ev.skill"></span>
+                          <span class="text-[var(--text-muted)] italic" x-text="'“' + ev.evidence_excerpt + '”'"></span>
+                        </div>
+                      </template>
+                      <p x-show="sgProp.rationale" class="text-xs text-[var(--text-muted)]" x-text="sgProp.rationale"></p>
+                    </div>
+                  </template>
+
+                  <div x-show="editingSkillGroups[sg.id]" x-cloak class="pt-1">
+                    <input type="text"
+                           :value="(sgDec.custom_skills || []).join(', ')"
+                           @input="updateCustomSkills(sg.id, $event.target.value)"
+                           class="app-input text-xs"
+                           placeholder="Comma-separated skills...">
+                  </div>
+                </div>
+              </template>
+            </div>
+          </section>
+
+          <!-- 4. Work Experience — Role-by-Role Bullet Diffs -->
+          <template x-for="comp in master.experience || []" :key="comp.id">
+            <section class="app-panel overflow-hidden">
+              <div class="px-4 py-3 border-b border-[var(--border)] bg-[var(--surface-subtle)]">
+                <h2 class="text-sm font-semibold text-[var(--text-primary)]">
+                  <span x-text="comp.company"></span>
+                  <span class="font-normal text-xs text-[var(--text-muted)] ml-1" x-text="comp.start_date + (comp.end_date ? ' – ' + comp.end_date : '')"></span>
+                </h2>
+              </div>
+
+              <div class="divide-y divide-[var(--border)]">
+                <template x-for="role in comp.roles || []" :key="role.id">
+                  <div class="divide-y divide-[var(--border)]">
+                    <!-- Role subheader -->
+                    <div class="px-4 py-2.5 bg-[var(--surface)] flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span class="text-sm font-medium italic text-[var(--text-primary)]" x-text="role.title"></span>
+                        <span x-show="role.start_date" class="text-xs text-[var(--text-muted)] ml-1" x-text="'| ' + role.start_date + (role.end_date ? ' – ' + role.end_date : '')"></span>
+                      </div>
+                      <button type="button"
+                              @click="addingCustomForRole[role.id] = !addingCustomForRole[role.id]"
+                              class="btn-ghost-app btn-sm">
+                        + Add custom bullet
+                      </button>
+                    </div>
+
+                    <!-- Existing bullets -->
+                    <template x-for="origB in role.bullets || []" :key="origB.id">
+                      <div class="p-4 space-y-2.5"
+                           x-data="{ get bp() { return getBulletProposal(role.id, origB.id); }, get bd() { return getBulletDecision(origB.id); } }">
+
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-xs font-mono text-[var(--text-muted)]" x-text="origB.id"></span>
+                            <template x-if="bp && bp.action === 'modify'">
+                              <span class="status-pill status-pill-accent">Suggested edit</span>
+                            </template>
+                            <template x-if="bp && bp.action === 'hide'">
+                              <span class="status-pill status-pill-warn">Suggest hide</span>
+                            </template>
+                            <template x-if="!bp || bp.action === 'keep'">
+                              <span class="status-pill">Keep as-is</span>
+                            </template>
+                            <template x-if="bp && bp.metric_warning">
+                              <span class="status-pill status-pill-warn" :title="bp.warning_message">Verify metric</span>
+                            </template>
+                            <span x-show="bd.hidden" class="status-pill status-pill-error">Hidden from CV</span>
+                            <span x-show="!bd.hidden && bd.status === 'accepted' && bp && bp.action !== 'keep'" class="status-pill status-pill-success">Using suggestion</span>
+                            <span x-show="!bd.hidden && bd.status === 'edited'" class="status-pill status-pill-success">Custom edit</span>
+                            <span x-show="!bd.hidden && bd.status === 'rejected'" class="status-pill">Using original</span>
+                          </div>
+
+                          <div class="flex flex-wrap items-center gap-1">
+                            <template x-if="bp && (bp.action === 'modify' || bp.action === 'hide')">
+                              <button type="button"
+                                      @click="setBulletStatus(origB.id, 'accepted')"
+                                      :class="!bd.hidden && bd.status === 'accepted' ? 'border-[var(--accent)] text-[var(--accent)]' : ''"
+                                      class="btn-outline-app btn-sm"
+                                      x-text="bp.action === 'hide' ? 'Accept hide' : 'Accept'"></button>
+                            </template>
+                            <template x-if="bp && (bp.action === 'modify' || bp.action === 'hide')">
+                              <button type="button" @click="setBulletStatus(origB.id, 'rejected')" class="btn-outline-app btn-sm">Keep original</button>
+                            </template>
+                            <button type="button" @click="startEditBullet(role.id, origB)" class="btn-ghost-app btn-sm">Edit</button>
+                            <button type="button"
+                                    @click="toggleHideBullet(origB.id)"
+                                    class="btn-ghost-app btn-sm"
+                                    x-text="bd.hidden ? 'Restore' : 'Hide'"></button>
+                          </div>
+                        </div>
+
+                        <!-- Bullet Content / Word Diff -->
+                        <div class="text-sm leading-6 text-[var(--text-primary)]" :class="bd.hidden ? 'opacity-45 line-through' : ''">
+                          <template x-if="bp && bp.action === 'modify'">
+                            <div x-html="diffHtml(origB.text, bp.proposed_text)"></div>
+                          </template>
+                          <template x-if="!bp || bp.action !== 'modify'">
+                            <div x-text="origB.text"></div>
+                          </template>
+                        </div>
+
+                        <!-- Rationale & Grounding Warning -->
+                        <template x-if="bp && (bp.jd_requirement || bp.rationale)">
+                          <div class="text-xs text-[var(--text-muted)] space-y-0.5">
+                            <div x-show="bp.jd_requirement">
+                              <span class="font-medium text-[var(--text-primary)]">JD target:</span>
+                              <span x-text="bp.jd_requirement"></span>
+                            </div>
+                            <div x-show="bp.rationale" x-text="bp.rationale"></div>
+                            <div x-show="bp.warning_message" class="text-[var(--status-warn)] font-medium" x-text="bp.warning_message"></div>
+                          </div>
+                        </template>
+
+                        <!-- Inline Edit Box -->
+                        <div x-show="editingBullets[origB.id]" x-cloak class="pt-1">
+                          <textarea rows="3"
+                                    x-model="bd.custom_text"
+                                    @input="bd.status = 'edited'; bd.hidden = false; scheduleSave()"
+                                    class="app-input text-sm resize-y"></textarea>
+                        </div>
+                      </div>
+                    </template>
+
+                    <!-- AI Evidence-Backed Proposed Additions -->
+                    <template x-for="addBp in getRoleAdditions(role.id)" :key="addBp.proposal_id">
+                      <div class="p-4 space-y-2.5 bg-[var(--surface-subtle)]/40"
+                           x-data="{ get ad() { return getAdditionDecision(addBp.proposal_id); } }">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="status-pill status-pill-accent">Add from evidence</span>
+                            <span class="status-pill"
+                                  :class="addBp.verification_status === 'verified' ? 'status-pill-success' : 'status-pill-warn'"
+                                  x-text="addBp.verification_status === 'verified' ? 'Verified quote' : 'Check quote'"></span>
+                            <span x-show="addBp.metric_warning" class="status-pill status-pill-warn">Verify metric</span>
+                            <span x-show="ad.status === 'accepted'" class="status-pill status-pill-success">Included</span>
+                            <span x-show="ad.status === 'edited'" class="status-pill status-pill-success">Edited &amp; Included</span>
+                            <span x-show="ad.status === 'rejected'" class="status-pill">Skipped</span>
+                          </div>
+                          <div class="flex items-center gap-1">
+                            <button type="button"
+                                    @click="setAdditionStatus(addBp.proposal_id, 'accepted')"
+                                    :class="ad.status === 'accepted' ? 'border-[var(--accent)] text-[var(--accent)]' : ''"
+                                    class="btn-outline-app btn-sm">Include</button>
+                            <button type="button" @click="setAdditionStatus(addBp.proposal_id, 'rejected')" class="btn-outline-app btn-sm">Skip</button>
+                            <button type="button" @click="startEditAddition(addBp)" class="btn-ghost-app btn-sm">Edit</button>
+                          </div>
+                        </div>
+
+                        <p class="text-sm leading-6 text-[var(--text-primary)]" x-text="addBp.proposed_text"></p>
+
+                        <div class="text-xs text-[var(--text-muted)] space-y-1">
+                          <div x-show="addBp.jd_requirement">
+                            <span class="font-medium text-[var(--text-primary)]">JD target:</span>
+                            <span x-text="addBp.jd_requirement"></span>
+                          </div>
+                          <div x-show="addBp.rationale" x-text="addBp.rationale"></div>
+                          <div x-show="addBp.warning_message" class="text-[var(--status-warn)] font-medium" x-text="addBp.warning_message"></div>
+                          <div x-show="addBp.evidence_excerpt" class="app-well px-2.5 py-1.5 italic">
+                            <span class="not-italic font-medium text-[var(--text-primary)]" x-text="'Source (' + addBp.evidence_source + '): '"></span>
+                            <span x-text="'“' + addBp.evidence_excerpt + '”'"></span>
+                          </div>
+                        </div>
+
+                        <div x-show="editingAdditions[addBp.proposal_id]" x-cloak class="pt-1">
+                          <textarea rows="3"
+                                    x-model="ad.custom_text"
+                                    @input="ad.status = 'edited'; scheduleSave()"
+                                    class="app-input text-sm resize-y"></textarea>
+                        </div>
+                      </div>
+                    </template>
+
+                    <!-- User Manual Custom Bullets for this role -->
+                    <template x-for="cb in (decisions.custom_bullets || []).filter(x => x.role_id === role.id)" :key="cb.id">
+                      <div class="p-4 space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                          <span class="status-pill status-pill-success">Custom bullet</span>
+                          <button type="button" @click="removeCustomBullet(cb.id)" class="btn-ghost-app btn-sm text-[var(--status-error)]">Remove</button>
+                        </div>
+                        <textarea rows="2" x-model="cb.text" @input="scheduleSave()" class="app-input text-sm resize-y"></textarea>
+                      </div>
+                    </template>
+
+                    <!-- Add Custom Bullet Composer -->
+                    <div x-show="addingCustomForRole[role.id]" x-cloak class="p-4 space-y-2 bg-[var(--surface-subtle)]/50">
+                      <textarea rows="2"
+                                x-model="newCustomText[role.id]"
+                                placeholder="Write a new bullet point grounded in your real experience..."
+                                class="app-input text-sm resize-y"></textarea>
+                      <div class="flex justify-end gap-2">
+                        <button type="button" @click="addingCustomForRole[role.id] = false" class="btn-ghost-app btn-sm">Cancel</button>
+                        <button type="button" @click="addCustomBullet(role.id)" class="btn-outline-app btn-sm">Add to CV</button>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </section>
+          </template>
+
+          <!-- 5. Unmatched JD Requirements / Gaps (Anti-Fabrication Outlet) -->
+          <section class="app-panel overflow-hidden">
+            <div class="px-4 py-3 border-b border-[var(--border)] bg-[var(--surface-subtle)] flex items-center justify-between">
+              <h2 class="text-sm font-semibold text-[var(--text-primary)]">Unmatched JD Requirements &amp; Gaps</h2>
+              <span class="text-xs text-[var(--text-muted)]">Kept out of your CV to prevent fabrication</span>
+            </div>
+            <div class="divide-y divide-[var(--border)]">
+              <template x-if="!proposal.jd_gaps || proposal.jd_gaps.length === 0">
+                <div class="p-4 text-xs text-[var(--text-muted)]">No major unmatched JD requirements identified.</div>
+              </template>
+              <template x-for="(gap, idx) in proposal.jd_gaps || []" :key="idx">
+                <div class="p-4 space-y-1">
+                  <div class="flex items-center gap-2">
+                    <span class="status-pill"
+                          :class="gap.priority === 'must_have' ? 'status-pill-error' : 'status-pill-warn'"
+                          x-text="gap.priority === 'must_have' ? 'Must have' : 'Nice to have'"></span>
+                    <span class="text-sm font-medium text-[var(--text-primary)]" x-text="gap.requirement"></span>
+                  </div>
+                  <p class="text-xs text-[var(--text-muted)]" x-text="gap.mitigation_note"></p>
+                </div>
+              </template>
+            </div>
+          </section>
+
+        </div>
+      </template>
+    </div>
+
+    <!-- RIGHT PANE: Sticky Isolated White-Paper Live CV Preview -->
+    <div class="lg:col-span-6 lg:sticky lg:top-[72px] space-y-2.5 min-w-0"
+         :class="mobileView === 'editor' ? 'hidden lg:block' : 'block'">
+
+      <!-- Compact Preview Metadata & Section Toggles -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+        <span>
+          Live Paper Preview · {{ app_settings.page_size }} · {{ app_settings.cv_font }} · 18mm margins
+        </span>
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex items-center gap-1 cursor-pointer">
+            <input type="checkbox" :checked="isSectionVisible('certifications')" @change="toggleSectionVisibility('certifications')">
+            Certs
+          </label>
+          <label class="inline-flex items-center gap-1 cursor-pointer">
+            <input type="checkbox" :checked="isSectionVisible('projects')" @change="toggleSectionVisibility('projects')">
+            Projects
+          </label>
+          <label class="inline-flex items-center gap-1 cursor-pointer">
+            <input type="checkbox" :checked="isSectionVisible('interests')" @change="toggleSectionVisibility('interests')">
+            Interests
+          </label>
+        </div>
+      </div>
+
+      <!-- Isolated White Paper Print Surface (always light paper even in dark mode) -->
+      <div class="overflow-y-auto lg:max-h-[calc(100vh-128px)] pr-0.5">
+        <article class="cv-paper-surface cv-preview-scaled"
+                 style="--cv-font: {{ cv_font_css }}; --cv-page-width: {{ '215.9mm' if app_settings.page_size == 'Letter' else '210mm' }}; --cv-page-height: {{ '279.4mm' if app_settings.page_size == 'Letter' else '297mm' }};">
+
+          <!-- Soft Page-1 Break Guide -->
+          <div class="cv-page-guide" aria-hidden="true">
+            <span class="cv-page-guide-label">Page 1 / Page 2 guide ({{ app_settings.page_size }})</span>
+          </div>
+
+          <!-- Header -->
+          <header>
+            <h1 class="cv-name" x-text="resolvedCV.header.full_name"></h1>
+            <p class="cv-headline" x-show="resolvedCV.header.headline" x-text="resolvedCV.header.headline"></p>
+            <p class="cv-contact">
+              <span x-show="resolvedCV.header.location" x-text="resolvedCV.header.location"></span>
+              <template x-if="resolvedCV.header.phone">
+                <span> | <span x-text="resolvedCV.header.phone"></span></span>
+              </template>
+              <template x-if="resolvedCV.header.email">
+                <span> | <a :href="'mailto:' + resolvedCV.header.email" x-text="resolvedCV.header.email"></a></span>
+              </template>
+              <template x-for="(lnk, idx) in resolvedCV.header.links || []" :key="idx">
+                <span x-show="lnk.url"> | <a :href="lnk.url" target="_blank" rel="noopener noreferrer" x-text="lnk.url"></a></span>
+              </template>
+            </p>
+          </header>
+
+          <!-- Professional Summary -->
+          <section class="cv-section" x-show="resolvedCV.summary_paragraphs.length > 0">
+            <h2 class="cv-section-heading">Professional Summary</h2>
+            <template x-for="(para, idx) in resolvedCV.summary_paragraphs" :key="idx">
+              <p class="cv-summary-p" x-text="para"></p>
+            </template>
+          </section>
+
+          <!-- Technical Skills -->
+          <section class="cv-section" x-show="resolvedCV.skill_groups.length > 0">
+            <h2 class="cv-section-heading">Technical Skills</h2>
+            <ul class="cv-skills-list">
+              <template x-for="sg in resolvedCV.skill_groups" :key="sg.id">
+                <li>
+                  <span class="cv-skill-cat" x-text="sg.category + ': '"></span>
+                  <span x-text="sg.skills.join(', ')"></span>
+                </li>
+              </template>
+            </ul>
+          </section>
+
+          <!-- Work Experience -->
+          <section class="cv-section" x-show="resolvedCV.experience.length > 0">
+            <h2 class="cv-section-heading">Work Experience</h2>
+            <template x-for="comp in resolvedCV.experience" :key="comp.id">
+              <div class="cv-company-block">
+                <p class="cv-company-header">
+                  <span x-text="comp.company"></span>
+                  <span x-show="comp.start_date" x-text="' | ' + comp.start_date + (comp.end_date ? ' – ' + comp.end_date : '')"></span>
+                </p>
+                <template x-for="role in comp.roles" :key="role.id">
+                  <div class="cv-role-block">
+                    <p class="cv-role-title">
+                      <span x-text="role.title"></span>
+                      <span x-show="role.start_date" x-text="' | ' + role.start_date + (role.end_date ? ' – ' + role.end_date : '')"></span>
+                    </p>
+                    <p class="cv-role-context" x-show="role.context" x-text="role.context"></p>
+                    <ul class="cv-bullet-list" x-show="role.bullets.length > 0">
+                      <template x-for="b in role.bullets" :key="b.id">
+                        <li x-text="b.text"></li>
+                      </template>
+                    </ul>
+                  </div>
+                </template>
+              </div>
+            </template>
+          </section>
+
+          <!-- Education -->
+          <section class="cv-section" x-show="resolvedCV.education.length > 0">
+            <h2 class="cv-section-heading">Education</h2>
+            <template x-for="edu in resolvedCV.education" :key="edu.id">
+              <div class="cv-entry">
+                <p class="cv-entry-primary" x-text="edu.degree"></p>
+                <p class="cv-entry-secondary">
+                  <span x-text="edu.institution"></span>
+                  <span x-show="edu.start_date" x-text="' | ' + edu.start_date + (edu.end_date ? ' – ' + edu.end_date : '')"></span>
+                </p>
+              </div>
+            </template>
+          </section>
+
+          <!-- Certifications -->
+          <section class="cv-section" x-show="resolvedCV.certifications.length > 0">
+            <h2 class="cv-section-heading">Certifications</h2>
+            <ul class="cv-skills-list">
+              <template x-for="cert in resolvedCV.certifications" :key="cert.id">
+                <li>
+                  <span class="cv-skill-cat" x-text="cert.name"></span>
+                  <span x-show="cert.issuer" x-text="' — ' + cert.issuer"></span>
+                  <span x-show="cert.date" x-text="' (' + cert.date + ')'"></span>
+                </li>
+              </template>
+            </ul>
+          </section>
+
+          <!-- Projects -->
+          <section class="cv-section" x-show="resolvedCV.projects.length > 0">
+            <h2 class="cv-section-heading">Projects</h2>
+            <template x-for="proj in resolvedCV.projects" :key="proj.id">
+              <div class="cv-entry">
+                <p class="cv-entry-primary">
+                  <span x-text="proj.name"></span>
+                  <span x-show="proj.url" class="font-normal"> | <a :href="proj.url" target="_blank" rel="noopener noreferrer" x-text="proj.url"></a></span>
+                </p>
+                <p class="cv-entry-secondary" x-show="proj.description" x-text="proj.description"></p>
+              </div>
+            </template>
+          </section>
+
+          <!-- Interests & Leadership -->
+          <section class="cv-section" x-show="resolvedCV.interests.length > 0">
+            <h2 class="cv-section-heading">Interests &amp; Leadership</h2>
+            <template x-for="item in resolvedCV.interests" :key="item.id">
+              <p class="cv-entry-secondary" style="margin-bottom: 3pt;">
+                <span class="cv-skill-cat" x-text="item.title + ': '"></span>
+                <span x-text="item.description"></span>
+              </p>
+            </template>
+          </section>
+
+        </article>
+      </div>
+    </div>
+
+  </div>
+</div>

@@ -1,0 +1,24 @@
+{% macro status_badge(status) -%}
+  {% set labels = {
+    'draft': ('Draft', ''),
+    'tailored': ('Tailored', 'status-pill-accent'),
+    'applied': ('Applied', 'status-pill-accent'),
+    'interviewing': ('Interviewing', 'status-pill-warn'),
+    'offer': ('Offer', 'status-pill-success'),
+    'rejected': ('Rejected', 'status-pill-error'),
+    'archived': ('Archived', '')
+  } %}
+  {% set info = labels.get(status, (status | title, '')) %}
+  <span class="status-pill {{ info[1] }}">{{ info[0] }}</span>
+{%- endmacro %}
+
+{% macro pill(label, tone="neutral") -%}
+  {% set tone_map = {
+    'neutral': '',
+    'accent': 'status-pill-accent',
+    'success': 'status-pill-success',
+    'warn': 'status-pill-warn',
+    'error': 'status-pill-error'
+  } %}
+  <span class="status-pill {{ tone_map.get(tone, '') }}">{{ label }}</span>
+{%- endmacro %}

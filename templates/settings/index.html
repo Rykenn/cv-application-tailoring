@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% from "components/buttons.html" import primary_button, outline_button %}
+{% from "components/badges.html" import pill %}
+{% from "components/alerts.html" import banner %}
+
+{% block title %}Settings — CV &amp; Application Tailor{% endblock %}
+
+{% block content %}
+<div class="space-y-6 max-w-3xl">
+  <div>
+    <h1 class="text-xl font-semibold tracking-[-0.01em] text-[var(--text-primary)]">Settings</h1>
+    <p class="text-sm text-[var(--text-muted)] mt-0.5">
+      Configure Gemini model routing, CV export typography, and Private vs. Demo isolation.
+    </p>
+  </div>
+
+  {% if saved %}
+    {{ banner("Settings saved.", tone="success") }}
+  {% endif %}
+  {% if demo_reset %}
+    {{ banner("Demo database reset from data/demo/seed_demo.json.", tone="info") }}
+  {% endif %}
+
+  <!-- Environment & Privacy Status -->
+  <section class="app-panel p-5 space-y-4">
+    <h2 class="text-sm font-semibold text-[var(--text-primary)]">Environment &amp; Privacy</h2>
+    <div class="divide-y divide-[var(--border)] text-sm">
+      <div class="py-3 flex items-center justify-between gap-4">
+        <div>
+          <p class="font-medium text-[var(--text-primary)]">Gemini API Key</p>
+          <p class="text-xs text-[var(--text-muted)]">Loaded from gitignored <code class="font-mono">.env</code> and never sent to the browser.</p>
+        </div>
+        {% if has_gemini_api_key %}
+          {{ pill("Configured", "success") }}
+        {% else %}
+          {{ pill("Missing in .env", "warn") }}
+        {% endif %}
+      </div>
+
+      <div class="py-3 flex items-center justify-between gap-4">
+        <div>
+          <p class="font-medium text-[var(--text-primary)]">PDF Engine (Headless Chrome / Edge)</p>
+          <p class="text-xs text-[var(--text-muted)]">
+            {% if detected_chrome %}
+              Detected at <code class="font-mono">{{ detected_chrome }}</code>
+            {% else %}
+              No local Chromium binary detected — PDF export will fall back to browser <code class="font-mono">/print</code> view.
+            {% endif %}
+          </p>
+        </div>
+        {% if detected_chrome %}
+          {{ pill("Ready", "success") }}
+        {% else %}
+          {{ pill("Print fallback", "warn") }}
+        {% endif %}
+      </div>
+
+      <div class="py-3 flex items-center justify-between gap-4">
+        <div>
+          <p class="font-medium text-[var(--text-primary)]">Active Workspace Mode</p>
+          <p class="text-xs text-[var(--text-muted)]">
+            Private Mode stores your CV and <code class="font-mono">private.db</code> inside <code class="font-mono">data/private/</code>. Demo Mode uses isolated <code class="font-mono">demo.db</code>.
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <form method="post" action="/settings/mode" class="inline">
+            <input type="hidden" name="mode" value="{{ 'private' if profile_mode == 'demo' else 'demo' }}">
+            <input type="hidden" name="next" value="/settings">
+            {{ outline_button("Switch to Private" if profile_mode == 'demo' else "Switch to Demo", type="submit", size="sm") }}
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Model & Export Preferences Form -->
+  <form method="post" action="/settings" class="app-panel p-5 space-y-5">
+    <h2 class="text-sm font-semibold text-[var(--text-primary)]">Gemini Models &amp; CV Layout</h2>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div>
+        <label for="model_tailor" class="block text-xs font-medium text-[var(--text-muted)] mb-1">
+          CV Tailoring Model (thinking: medium)
+        </label>
+        <select id="model_tailor" name="model_tailor" class="app-input">
+          {% for m in available_models %}
+            <option value="{{ m }}" {% if app_settings.model_tailor == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+        <p class="text-xs text-[var(--text-muted)] mt-1">
+          Default <code class="font-mono">gemini-4-neon</code>. Free-tier users can select <code class="font-mono">gemini-helium</code>.
+        </p>
+      </div>
+
+      <div>
+        <label for="model_fast" class="block text-xs font-medium text-[var(--text-muted)] mb-1">
+          Companion &amp; Search Model
+        </label>
+        <select id="model_fast" name="model_fast" class="app-input">
+          {% for m in available_models %}
+            <option value="{{ m }}" {% if app_settings.model_fast == m %}selected{% endif %}>{{ m }}</option>
+          {% endfor %}
+        </select>
+        <p class="text-xs text-[var(--text-muted)] mt-1">
+          Used for Cover Letters, Q&amp;A, Search-grounded salary research (<code class="font-mono">medium</code>), and JD/CV parsing (<code class="font-mono">low</code>).
+        </p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--border)]">
+      <div>
+        <label for="cv_font" class="block text-xs font-medium text-[var(--text-muted)] mb-1">
+          CV &amp; Cover Letter Font
+        </label>
+        <select id="cv_font" name="cv_font" class="app-input">
+          {% for f in available_fonts %}
+            <option value="{{ f }}" {% if app_settings.cv_font == f %}selected{% endif %}>{{ f }}</option>
+          {% endfor %}
+        </select>
+        <p class="text-xs text-[var(--text-muted)] mt-1">Applied to Live Paper Preview, PDF export, and DOCX export.</p>
+      </div>
+
+      <div>
+        <label for="page_size" class="block text-xs font-medium text-[var(--text-muted)] mb-1">
+          Paper Size (18mm uniform margins)
+        </label>
+        <select id="page_size" name="page_size" class="app-input">
+          {% for p in available_page_sizes %}
+            <option value="{{ p }}" {% if app_settings.page_size == p %}selected{% endif %}>
+              {{ 'A4 (UK Standard — 210 × 297 mm)' if p == 'A4' else 'US Letter (215.9 × 279.4 mm)' }}
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
+      {{ primary_button("Save settings", type="submit") }}
+    </div>
+  </form>
+
+  <!-- Demo Data Maintenance -->
+  <section class="app-panel p-5 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h2 class="text-sm font-semibold text-[var(--text-primary)]">Reset Demo Showcase</h2>
+      <p class="text-xs text-[var(--text-muted)] mt-0.5">
+        Restore the synthetic Demo applications in <code class="font-mono">data/private/demo.db</code> back to the committed seed state. Never touches Private Mode.
+      </p>
+    </div>
+    <form method="post" action="/settings/reset-demo" onsubmit="return confirm('Reset Demo database back to initial seed?');">
+      {{ outline_button("Reset Demo data", type="submit", size="sm") }}
+    </form>
+  </section>
+</div>
+{% endblock %}

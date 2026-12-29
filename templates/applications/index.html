@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% from "components/buttons.html" import primary_button, outline_button %}
+{% from "components/alerts.html" import banner %}
+{% from "components/forms.html" import text_input, textarea_input %}
+
+{% block title %}Applications — CV &amp; Application Tailor{% endblock %}
+
+{% block content %}
+<div x-data="{ newModalOpen: {{ 'true' if show_new_modal else 'false' }} }" class="space-y-6">
+
+  <!-- Header row: single primary action above the fold -->
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h1 class="text-xl font-semibold tracking-[-0.01em] text-[var(--text-primary)]">Applications</h1>
+      <p class="text-sm text-[var(--text-muted)] mt-0.5">
+        Track UK Data Engineering roles, review grounded CV diffs, and draft tailored companion answers.
+      </p>
+    </div>
+    <div class="flex items-center gap-2">
+      {{ primary_button("New application", type="button", attrs="@click='newModalOpen = true'") }}
+    </div>
+  </div>
+
+  {% if not has_gemini_api_key %}
+    {{ banner(
+      "GEMINI_API_KEY is not configured in .env yet. You can browse Demo Mode, edit your Master Profile, and export PDFs/DOCX immediately; add a key to run live Gemini tailoring and salary research.",
+      tone="warn",
+      title="Gemini API key not configured",
+      action_html='<a href="/settings" class="btn-outline-app btn-sm">Open settings</a>'
+    ) }}
+  {% endif %}
+
+  {% if error_message %}
+    {{ banner(error_message, tone="error", title="Could not save application") }}
+  {% endif %}
+
+  <!-- Filter bar persisted via URL query parameters -->
+  <form id="applications-filter-form"
+        method="get"
+        action="/applications"
+        hx-get="/applications/rows"
+        hx-target="#applications-table-body"
+        hx-trigger="keyup changed delay:250ms from:#filter-q, change from:#filter-status, change from:#filter-sort"
+        hx-push-url="false"
+        hx-indicator="#table-filter-indicator"
+        class="app-panel p-4 flex flex-col sm:flex-row sm:items-end gap-3"
+        onsubmit="
+          const params = new URLSearchParams(new FormData(this));
+          window.history.replaceState({}, '', '/applications?' + params.toString());
+        "
+        onchange="
+          const params = new URLSearchParams(new FormData(this));
+          window.history.replaceState({}, '', '/applications?' + params.toString());
+        ">
+    <div class="flex-1 min-w-0">
+      <label for="filter-q" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Search</label>
+      <input id="filter-q"
+             name="q"
+             type="search"
+             value="{{ q }}"
+             placeholder="Filter by company, role title, or location..."
+             class="app-input">
+    </div>
+    <div class="w-full sm:w-44">
+      <label for="filter-status" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Status</label>
+      <select id="filter-status" name="status" class="app-input">
+        <option value="all" {% if status == 'all' or not status %}selected{% endif %}>All statuses</option>
+        {% for val, lbl in statuses %}
+          <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ lbl }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="w-full sm:w-44">
+      <label for="filter-sort" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Sort by</label>
+      <select id="filter-sort" name="sort" class="app-input">
+        <option value="updated_desc" {% if sort == 'updated_desc' %}selected{% endif %}>Recently updated</option>
+        <option value="created_desc" {% if sort == 'created_desc' %}selected{% endif %}>Newest added</option>
+        <option value="company_asc" {% if sort == 'company_asc' %}selected{% endif %}>Company (A–Z)</option>
+        <option value="status_asc" {% if sort == 'status_asc' %}selected{% endif %}>Status</option>
+      </select>
+    </div>
+    <div class="flex items-center gap-2 shrink-0">
+      <span id="table-filter-indicator" class="htmx-indicator items-center gap-1.5 text-xs text-[var(--text-muted)]">
+        <span class="spinner-sm"></span>
+      </span>
+      {% if q or (status and status != 'all') %}
+        <a href="/applications" class="btn-ghost-app btn-sm">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <!-- Applications Table -->
+  <div class="app-panel overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-xs font-medium text-[var(--text-muted)]">
+            <th class="py-2.5 px-4">Company &amp; Role</th>
+            <th class="py-2.5 px-4 hidden md:table-cell">Location</th>
+            <th class="py-2.5 px-4">Status</th>
+            <th class="py-2.5 px-4 text-right tabular-nums">Diff Review</th>
+            <th class="py-2.5 px-4 text-right tabular-nums hidden sm:table-cell">Updated</th>
+            <th class="py-2.5 px-4 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="applications-table-body" class="divide-y divide-[var(--border)]">
+          {% include "applications/partials/table_rows.html" %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- New Application Slide-Over / Modal (Alpine) -->
+  <div x-show="newModalOpen"
+       x-cloak
+       @keydown.escape.window="newModalOpen = false"
+       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50"
+       role="dialog"
+       aria-modal="true"
+       aria-labelledby="new-app-title">
+    <div @click.outside="newModalOpen = false"
+         class="app-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
+      <div class="flex items-center justify-between gap-4 border-b border-[var(--border)] pb-3">
+        <div>
+          <h2 id="new-app-title" class="text-base font-semibold text-[var(--text-primary)]">New application</h2>
+          <p class="text-xs text-[var(--text-muted)] mt-0.5">Paste the full job description to start tailoring your CV.</p>
+        </div>
+        <button type="button" @click="newModalOpen = false" class="btn-ghost-app btn-sm">Close</button>
+      </div>
+
+      <form method="post" action="/applications" class="space-y-4" x-data="{ extracting: false, extractError: '' }">
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <label for="new-jd-text" class="text-xs font-medium text-[var(--text-muted)]">Job Description</label>
+            {% if has_gemini_api_key %}
+            <button type="button"
+                    class="btn-outline-app btn-sm"
+                    :disabled="extracting"
+                    @click="
+                      const jd = document.getElementById('new-jd-text').value;
+                      if (!jd || jd.trim().length < 20) { extractError = 'Paste the job description first.'; return; }
+                      extracting = true; extractError = '';
+                      fetch('/applications/parse-jd', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ jd_text: jd })
+                      }).then(r => r.json()).then(d => {
+                        if (d.error) { extractError = d.error; }
+                        else {
+                          if (d.company) document.getElementById('new-company').value = d.company;
+                          if (d.role_title) document.getElementById('new-role-title').value = d.role_title;
+                          if (d.location) document.getElementById('new-location').value = d.location;
+                        }
+                      }).catch(() => { extractError = 'Could not extract metadata.'; })
+                        .finally(() => { extracting = false; });
+                    ">
+              <span x-show="extracting" class="spinner-sm"></span>
+              <span x-text="extracting ? 'Extracting…' : 'Autofill fields from JD'"></span>
+            </button>
+            {% endif %}
+          </div>
+          <textarea id="new-jd-text"
+                    name="jd_text"
+                    rows="7"
+                    required
+                    placeholder="Paste the full job description here..."
+                    class="app-input resize-y"></textarea>
+          <p x-show="extractError" x-text="extractError" class="text-xs text-[var(--status-error)] mt-1"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {{ text_input("company", "new-company", "Company", placeholder="e.g. Monzo, ClearBank, Octopus Energy", required=true) }}
+          {{ text_input("role_title", "new-role-title", "Role title", placeholder="e.g. Senior Data Engineer", required=true) }}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {{ text_input("location", "new-location", "Location", placeholder="e.g. London, UK (Hybrid)") }}
+          {{ text_input("job_url", "new-job-url", "Job posting URL", placeholder="https://...", type="url") }}
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          {{ outline_button("Cancel", type="button", attrs="@click='newModalOpen = false'") }}
+          {{ primary_button("Create application", type="submit") }}
+        </div>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}

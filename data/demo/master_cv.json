@@ -1,0 +1,194 @@
+{
+  "schema_version": 1,
+  "header": {
+    "full_name": "Alex Morgan",
+    "headline": "Senior Data Engineer | Cloud Lakehouse, dbt & Analytics Platforms",
+    "location": "Manchester, UK",
+    "email": "alex.morgan@example.com",
+    "phone": "07700 900123",
+    "links": [
+      {
+        "label": "LinkedIn",
+        "url": "https://www.linkedin.com/in/alexmorgan-data/"
+      },
+      {
+        "label": "GitHub",
+        "url": "https://github.com/alexmorgan-data"
+      }
+    ]
+  },
+  "summary": "Senior Data Engineer with 6+ years of enterprise experience designing, building, and maintaining reliable cloud data platforms, Medallion lakehouse pipelines, dimensional models, and BI-ready semantic layers using SQL, Python, PySpark, dbt, and Databricks.\n\nProven track record taking end-to-end platform ownership, automating manual workflows, standardising CI/CD and governance controls, and translating non-technical business needs into dependable analytical products. Delivered impact includes cutting warehouse compute spend by £420k/year, migrating 75+ analytical data products with zero downtime, and supporting externally audited regulatory pipelines.",
+  "skill_groups": [
+    {
+      "id": "sg_1",
+      "category": "Data Platform, Cloud & Pipelines",
+      "skills": [
+        "Microsoft Azure",
+        "Databricks",
+        "Delta Lake",
+        "Medallion architecture",
+        "dbt",
+        "Apache Airflow",
+        "Fivetran",
+        "Unity Catalog"
+      ]
+    },
+    {
+      "id": "sg_2",
+      "category": "Languages & Frameworks",
+      "skills": [
+        "SQL",
+        "Python",
+        "PySpark",
+        "Bash",
+        "Terraform"
+      ]
+    },
+    {
+      "id": "sg_3",
+      "category": "Data Modelling & BI",
+      "skills": [
+        "Dimensional modelling",
+        "Star schemas",
+        "Semantic layers",
+        "Power BI",
+        "Looker"
+      ]
+    },
+    {
+      "id": "sg_4",
+      "category": "DevOps, Governance & Data Quality",
+      "skills": [
+        "GitHub Actions",
+        "Azure DevOps",
+        "CI/CD",
+        "Data contracts",
+        "Automated testing",
+        "Observability",
+        "Lineage documentation"
+      ]
+    }
+  ],
+  "experience": [
+    {
+      "id": "comp_1",
+      "company": "Northstar FinTech Ltd",
+      "location": "Manchester, UK",
+      "start_date": "Apr 2023",
+      "end_date": "Present",
+      "roles": [
+        {
+          "id": "role_1",
+          "title": "Senior Data Engineer (Platform Lead)",
+          "start_date": "",
+          "end_date": "",
+          "context": "Technical lead for the 7-person core data engineering squad, owning Databricks lakehouse architecture, governance standards, and production analytics delivery across Retail and Risk domains.",
+          "bullets": [
+            {
+              "id": "b_1_1",
+              "text": "Architected incremental dbt and Databricks Medallion pipelines ingesting 1.4B daily payment ledger events, reducing nightly batch SLA from 4.5 hours to 38 minutes."
+            },
+            {
+              "id": "b_1_2",
+              "text": "Led the zero-downtime migration of 75+ legacy SQL Server marts to Delta Lake and Unity Catalog, automating PySpark row-level parity checks to verify 99.9% reconciliation accuracy."
+            },
+            {
+              "id": "b_1_3",
+              "text": "Delivered £420k in annual cloud compute savings by rightsizing Databricks job clusters, introducing liquid clustering on core Gold tables, and enforcing query cost budgets."
+            },
+            {
+              "id": "b_1_4",
+              "text": "Standardised CI/CD workflows across 14 engineers using GitHub Actions, dbt slim CI, and automated schema contract tests, reducing production pipeline incidents by 55%."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "comp_2",
+      "company": "Pennine Retail Group",
+      "location": "Leeds, UK",
+      "start_date": "Sep 2019",
+      "end_date": "Mar 2023",
+      "roles": [
+        {
+          "id": "role_2",
+          "title": "Data Engineer",
+          "start_date": "Oct 2021",
+          "end_date": "Mar 2023",
+          "context": "",
+          "bullets": [
+            {
+              "id": "b_2_1",
+              "text": "Engineered governed supply-chain and store-inventory dimensional models serving 220+ commercial stakeholders across 450 UK stores, halving weekly trading report refresh times."
+            },
+            {
+              "id": "b_2_2",
+              "text": "Replaced fragile manual CSV uploads with automated Python and Airflow ingestion pipelines with schema validation and Slack alerting, eliminating 12 hours/week of operational toil."
+            },
+            {
+              "id": "b_2_3",
+              "text": "Established column-level lineage and automated reconciliation assertions for external financial audits across £1.2B in annual retail turnover."
+            }
+          ]
+        },
+        {
+          "id": "role_3",
+          "title": "Analytics Engineer / Junior Data Engineer",
+          "start_date": "Sep 2019",
+          "end_date": "Sep 2021",
+          "context": "",
+          "bullets": [
+            {
+              "id": "b_3_1",
+              "text": "Built reusable dbt staging and mart models across e-commerce clickstream, CRM, and ERP sources, cutting analyst ad-hoc SQL turnaround time by 40%."
+            },
+            {
+              "id": "b_3_2",
+              "text": "Developed Python data quality and UAT verification scripts covering 35+ core analytical views used by Merchandising and Finance teams."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "education": [
+    {
+      "id": "edu_1",
+      "degree": "BSc (Honours) in Computer Science (First Class)",
+      "institution": "University of Manchester",
+      "start_date": "Sep 2016",
+      "end_date": "Jun 2019",
+      "details": ""
+    }
+  ],
+  "certifications": [
+    {
+      "id": "cert_1",
+      "name": "Databricks Certified Data Engineer Professional",
+      "issuer": "Databricks",
+      "date": "2024"
+    },
+    {
+      "id": "cert_2",
+      "name": "Microsoft Certified: Azure Data Engineer Associate",
+      "issuer": "Microsoft",
+      "date": "2023"
+    }
+  ],
+  "projects": [
+    {
+      "id": "proj_1",
+      "name": "dbt-compute-auditor",
+      "url": "https://github.com/alexmorgan-data/dbt-compute-auditor",
+      "description": "Open-source Python CLI attributing Databricks and Snowflake warehouse compute costs down to individual dbt models and owners."
+    }
+  ],
+  "interests": [
+    {
+      "id": "int_1",
+      "title": "Community & Mentoring",
+      "description": "Co-organiser of the North West Data Engineering meetup and volunteer mentor supporting university graduates transitioning into cloud data roles."
+    }
+  ]
+}

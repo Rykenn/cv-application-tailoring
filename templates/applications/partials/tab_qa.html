@@ -1,0 +1,163 @@
+{% from "components/alerts.html" import banner %}
+{% from "components/buttons.html" import primary_button %}
+
+<div class="space-y-5 max-w-4xl">
+
+  {% if companion_error %}
+    {{ banner(companion_error, tone="error", title="Q&A error") }}
+  {% endif %}
+  {% if companion_saved %}
+    {{ banner("Answer saved.", tone="success") }}
+  {% endif %}
+
+  <!-- Add New Portal Question -->
+  <form hx-post="/applications/{{ app_data.id }}/qa/add"
+        hx-target="#workspace-tab-content"
+        hx-swap="innerHTML"
+        hx-indicator="#qa-gen-indicator"
+        class="app-panel p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-sm font-semibold text-[var(--text-primary)]">Application Portal Question Answerer</h2>
+        <p class="text-xs text-[var(--text-muted)]">
+          Draws strictly from your finalised CV (approved edits only) and Extended Evidence doc, respecting portal word/character limits.
+        </p>
+      </div>
+      <span id="qa-gen-indicator" class="htmx-indicator items-center gap-1.5 text-xs text-[var(--text-muted)]">
+        <span class="spinner-sm"></span> Drafting answer…
+      </span>
+    </div>
+
+    <div>
+      <label for="qa-question" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Portal question</label>
+      <textarea id="qa-question"
+                name="question"
+                rows="3"
+                required
+                placeholder="Paste a Greenhouse / Workday / Lever application question here..."
+                class="app-input resize-y"></textarea>
+    </div>
+
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="flex flex-wrap items-end gap-3">
+        <div>
+          <label for="qa-limit-type" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Length limit</label>
+          <select id="qa-limit-type" name="limit_type" class="app-input w-40">
+            <option value="none">No hard limit</option>
+            <option value="words">Max words</option>
+            <option value="chars">Max characters</option>
+          </select>
+        </div>
+        <div>
+          <label for="qa-limit-val" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Max count</label>
+          <input id="qa-limit-val" name="limit_value" type="number" min="20" max="10000" placeholder="e.g. 250" class="app-input w-28 tabular-nums">
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="submit" name="auto_generate" value="false" class="btn-outline-app">
+          Add blank
+        </button>
+        {{ primary_button("Draft grounded answer", type="submit", attrs='name="auto_generate" value="true"', disabled=(not has_gemini_api_key)) }}
+      </div>
+    </div>
+  </form>
+
+  <!-- Saved Q&A List -->
+  {% if qa_items %}
+  <div class="app-panel divide-y divide-[var(--border)]">
+    {% for qa in qa_items %}
+      {% set stale = qa.generated_cv_hash and qa.generated_cv_hash != app_data.approved_cv_hash %}
+      <div class="p-5 space-y-3"
+           x-data="{
+             ans: '',
+             limitType: '{{ qa.limit_type }}',
+             limitVal: {{ qa.limit_value if qa.limit_value else 'null' }},
+             wordCount() { return this.ans.trim() ? this.ans.trim().split(/\s+/).length : 0; },
+             charCount() { return this.ans.length; },
+             isOverLimit() {
+               if (!this.limitVal) return false;
+               if (this.limitType === 'words') return this.wordCount() &gt; this.limitVal;
+               if (this.limitType === 'chars') return this.charCount() &gt; this.limitVal;
+               return false;
+             },
+             counterLabel() {
+               if (this.limitVal &amp;&amp; this.limitType === 'words') return this.wordCount() + ' / ' + this.limitVal + ' words';
+               if (this.limitVal &amp;&amp; this.limitType === 'chars') return this.charCount() + ' / ' + this.limitVal + ' chars';
+               return this.wordCount() + ' words · ' + this.charCount() + ' chars';
+             }
+           }"
+           x-init="ans = $refs.qaTextarea.value">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-medium text-[var(--text-primary)]">{{ qa.question }}</p>
+            <div class="flex flex-wrap items-center gap-2 mt-1">
+              {% if qa.limit_type != 'none' and qa.limit_value %}
+                <span class="status-pill tabular-nums"
+                      :class="isOverLimit() ? 'status-pill-error' : ''"
+                      x-text="counterLabel()"></span>
+              {% else %}
+                <span class="text-xs font-mono tabular-nums text-[var(--text-muted)]"
+                      x-text="counterLabel()"></span>
+              {% endif %}
+              {% if stale %}
+                <span class="status-pill status-pill-warn">CV updated since draft</span>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button"
+                    onclick="window.cvApp.copyFromId('qa-ans-{{ qa.id }}', this)"
+                    class="btn-outline-app btn-sm">Copy</button>
+            <button type="button"
+                    hx-post="/applications/{{ app_data.id }}/qa/{{ qa.id }}/regenerate"
+                    hx-target="#workspace-tab-content"
+                    hx-swap="innerHTML"
+                    class="btn-outline-app btn-sm"
+                    {% if not has_gemini_api_key %}disabled{% endif %}>Regenerate</button>
+            <button type="button"
+                    hx-post="/applications/{{ app_data.id }}/qa/{{ qa.id }}/delete"
+                    hx-target="#workspace-tab-content"
+                    hx-swap="innerHTML"
+                    hx-confirm="Delete this Q&A item?"
+                    class="btn-danger-app btn-sm">Delete</button>
+          </div>
+        </div>
+
+        <form hx-post="/applications/{{ app_data.id }}/qa/{{ qa.id }}/save"
+              hx-target="#workspace-tab-content"
+              hx-swap="innerHTML"
+              class="space-y-2">
+          <textarea id="qa-ans-{{ qa.id }}"
+                    x-ref="qaTextarea"
+                    name="answer"
+                    x-model="ans"
+                    rows="5"
+                    class="app-input text-sm leading-6 resize-y">{{ qa.answer }}</textarea>
+          <div class="flex justify-end">
+            <button type="submit" class="btn-outline-app btn-sm">Save answer</button>
+          </div>
+        </form>
+
+        {% if qa.evidence_notes %}
+        <div class="app-well px-3 py-2.5 text-xs space-y-1">
+          <p class="font-medium text-[var(--text-primary)]">Sources used</p>
+          <ul class="list-disc pl-4 space-y-0.5 text-[var(--text-muted)]">
+            {% for note in qa.evidence_notes %}
+              <li>{{ note }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+  {% else %}
+    <div class="app-panel p-8 text-center">
+      <p class="text-sm font-medium text-[var(--text-primary)]">No portal questions saved yet</p>
+      <p class="text-xs text-[var(--text-muted)] mt-1">Paste any custom application question above to generate a concise, evidence-cited answer.</p>
+    </div>
+  {% endif %}
+
+</div>

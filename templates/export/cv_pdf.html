@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>{{ cv.header.full_name }} — CV</title>
+  <style>
+    {{ print_css | safe }}
+    @page {
+      size: {{ 'letter' if spec.page_size == 'Letter' else 'A4' }};
+      margin: {{ spec.margin_mm }}mm;
+    }
+    :root {
+      --cv-font: {{ spec.css_font_stack }};
+      --cv-page-width: {{ spec.page_width_mm }}mm;
+      --cv-page-height: {{ spec.page_height_mm }}mm;
+      --cv-margin: {{ spec.margin_mm }}mm;
+    }
+    body {
+      margin: 0;
+      background: #F1F5F9;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    .print-toolbar {
+      background: #FFFFFF;
+      border-bottom: 1px solid #E2E8F0;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: #0F172A;
+    }
+    .print-toolbar button, .print-toolbar a {
+      background: #2563EB;
+      color: #FFFFFF;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .print-toolbar a.secondary {
+      background: #FFFFFF;
+      color: #0F172A;
+      border: 1px solid #CBD5E1;
+      margin-right: 8px;
+    }
+    .print-sheet-wrap {
+      padding: 20px;
+    }
+    @media print {
+      .print-sheet-wrap { padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  {% if show_print_toolbar %}
+  <div class="print-toolbar no-print">
+    <span>Print / Save as PDF — {{ spec.page_size }} · {{ spec.font_name }} · 18mm margins (disable browser headers/footers in the print dialog)</span>
+    <div>
+      <a href="/applications/{{ app_id }}?tab=tailor" class="secondary">Back to workspace</a>
+      <button type="button" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="print-sheet-wrap">
+    <article class="cv-paper-surface cv-preview-scaled">
+      <header>
+        <h1 class="cv-name">{{ cv.header.full_name }}</h1>
+        {% if cv.header.headline %}
+          <p class="cv-headline">{{ cv.header.headline }}</p>
+        {% endif %}
+        <p class="cv-contact">
+          {%- set contact_parts = [] -%}
+          {%- if cv.header.location -%}{%- set _ = contact_parts.append(cv.header.location) -%}{%- endif -%}
+          {%- if cv.header.phone -%}{%- set _ = contact_parts.append(cv.header.phone) -%}{%- endif -%}
+          {{ contact_parts | join(' | ') }}
+          {%- if cv.header.email -%}
+            {%- if contact_parts %} | {% endif -%}<a href="mailto:{{ cv.header.email }}">{{ cv.header.email }}</a>
+          {%- endif -%}
+          {%- for lnk in cv.header.links -%}
+            {%- if lnk.url %} | <a href="{{ lnk.url }}">{{ lnk.url }}</a>{% endif -%}
+          {%- endfor -%}
+        </p>
+      </header>
+
+      {% if cv.summary_paragraphs %}
+      <section class="cv-section">
+        <h2 class="cv-section-heading">Professional Summary</h2>
+        {% for para in cv.summary_paragraphs %}
+          <p class="cv-summary-p">{{ para }}</p>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if cv.skill_groups %}
+      <section class="cv-section">
+        <h2 class="cv-section-heading">Technical Skills</h2>
+        <ul class="cv-skills-list">
+          {% for sg in cv.skill_groups %}
+            <li><span class="cv-skill-cat">{{ sg.category }}: </span>{{ sg.skills | join(', ') }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if cv.experience %}
+      <section class="cv-section">
+        <h2 class="cv-section-heading">Work Experience</h2>
+        {% for comp in cv.experience %}
+          <div class="cv-company-block">
+            <p class="cv-company-header">
+              {{ comp.company }}{% if comp.start_date %} | {{ comp.start_date }}{% if comp.end_date %} – {{ comp.end_date }}{% endif %}{% endif %}
+            </p>
+            {% for role in comp.roles %}
+              <div class="cv-role-block">
+                <p class="cv-role-title">
+                  {{ role.title }}{% if role.start_date %} | {{ role.start_date }}{% if role.end_date %} – {{ role.end_date }}{% endif %}{% endif %}
+                </p>
+                {% if role.context %}
+                  <p class="cv-role-context">{{ role.context }}</p>
+                {% endif %}
+                {% if role.bullets %}
+                  <ul class="cv-bullet-list">
+                    {% for b in role.bullets %}
+                      <li>{{ b.text }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if cv.education %}
+      <section class="cv-section">
+        <h2 class="cv-section-heading">Education</h2>
+        {% for edu in cv.education %}
+          <div class="cv-entry">
+            <p class="cv-entry-primary">{{ edu.degree }}</p>
+            <p class="cv-entry-secondary">
+              {{ edu.institution }}{% if edu.start_date %} | {{ edu.start_date }}{% if edu.end_date %} – {{ edu.end_date }}{% endif %}{% endif %}
+            </p>
+          </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if cv.certifications %}
+      <section class="cv-section">
+        <h2 class="cv-section-heading">Certifications</h2>
+        <ul class="cv-skills-list">
+          {% for cert in cv.certifications %}
+            <li>
+              <span class="cv-skill-cat">{{ cert.name }}</span>{% if cert.issuer %} — {{ cert.issuer }}{% endif %}{% if cert.date %} ({{ cert.date }}){% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </section>
+      {% endif %}
+
+      {% if cv.projects %}
+      <section class="cv-section">
+        <h2 class="cv-section-heading">Projects</h2>
+        {% for proj in cv.projects %}
+          <div class="cv-entry">
+            <p class="cv-entry-primary">
+              {{ proj.name }}{% if proj.url %} | <a href="{{ proj.url }}">{{ proj.url }}</a>{% endif %}
+            </p>
+            {% if proj.description %}<p class="cv-entry-secondary">{{ proj.description }}</p>{% endif %}
+          </div>
+        {% endfor %}
+      </section>
+      {% endif %}
+
+      {% if cv.interests %}
+      <section class="cv-section">
+        <h2 class="cv-section-heading">Interests &amp; Leadership</h2>
+        {% for item in cv.interests %}
+          <p class="cv-entry-secondary" style="margin-bottom: 3pt;">
+            <span class="cv-skill-cat">{{ item.title }}: </span>{{ item.description }}
+          </p>
+        {% endfor %}
+      </section>
+      {% endif %}
+    </article>
+  </div>
+</body>
+</html>

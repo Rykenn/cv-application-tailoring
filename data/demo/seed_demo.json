@@ -1,0 +1,319 @@
+{
+  "applications": [
+    {
+      "id": "demo-app-thamespay-sde",
+      "company": "ThamesPay Digital Bank",
+      "role_title": "Senior Data Engineer — Core Ledger & Risk",
+      "location": "London, UK (Hybrid — 2 days/week)",
+      "job_url": "https://careers.thamespay.example.co.uk/roles/senior-data-engineer-ledger",
+      "status": "tailored",
+      "steering_note": "Emphasise Databricks lakehouse governance, near-real-time fraud/risk telemetry, FCA auditability, and FinOps cost optimisation.",
+      "jd_text": "ThamesPay Digital Bank is hiring a Senior Data Engineer to join our Core Ledger & Risk Data Platform team in London (Hybrid).\n\nWhat you will do:\n- Own and scale Medallion lakehouse pipelines in Databricks, PySpark, and dbt handling billions of payment and ledger events.\n- Build low-latency streaming / micro-batch ingestion pipelines (Kafka / Event Hubs / Auto Loader) powering Fraud and Risk analytics.\n- Enforce Unity Catalog data governance, PII masking, column-level lineage, and audit-ready controls for FCA regulatory reporting.\n- Partner with Platform and FinOps leads to optimise Databricks compute spend and standardise CI/CD (GitHub Actions, Terraform, slim CI).\n- Mentor mid-level data engineers and champion engineering excellence.\n\nWhat we are looking for:\n- 5+ years of commercial Data Engineering experience in Python, SQL, PySpark, and dbt.\n- Deep production experience with Databricks, Delta Lake, and Unity Catalog.\n- Strong background in dimensional modelling, automated data quality testing, and CI/CD.\n- Experience with Terraform / Infrastructure as Code and streaming ingestion.\n- Nice to have: Apache Iceberg and Rust for high-throughput ingestion services.\n\nCompensation & Location:\n- Competitive UK base salary plus bonus and equity; London hybrid (2 days/week).",
+      "tailoring_proposal": {
+        "header": {
+          "proposed_headline": "Senior Data Engineer | Databricks Lakehouse, dbt & Regulatory Data Platforms",
+          "rationale": "Aligns headline directly to ThamesPay's core stack (Databricks, dbt) and regulated financial services focus.",
+          "jd_keywords_hit": ["Databricks", "Lakehouse", "dbt", "Regulatory Data Platforms"]
+        },
+        "summary": {
+          "proposed_summary": "Senior Data Engineer with 6+ years of enterprise experience designing, governing, and scaling cloud lakehouse platforms, Medallion pipelines, and regulatory-ready analytical models using SQL, Python, PySpark, dbt, and Databricks.\n\nProven track record taking end-to-end platform ownership in regulated financial services, standardising CI/CD and Unity Catalog governance, and optimising cloud compute spend. Delivered impact includes £420k/year in Databricks compute savings, zero-downtime migration of 75+ analytical data products, and audit-ready FCA lineage controls.",
+          "rationale": "Front-loads Databricks lakehouse governance, regulated financial services alignment, and quantified FinOps savings without introducing unverified claims.",
+          "jd_keywords_hit": ["Databricks", "Unity Catalog", "CI/CD", "FCA", "compute savings"]
+        },
+        "skill_groups": [
+          {
+            "group_id": "sg_1",
+            "category": "Data Platform, Cloud & Pipelines",
+            "ordered_skills": [
+              "Databricks",
+              "Delta Lake",
+              "Unity Catalog",
+              "dbt",
+              "Medallion architecture",
+              "Microsoft Azure",
+              "Auto Loader / Structured Streaming",
+              "Apache Airflow"
+            ],
+            "removed_skills": ["Fivetran"],
+            "added_from_evidence": [
+              {
+                "skill": "Auto Loader / Structured Streaming",
+                "evidence_source": "extended_evidence",
+                "evidence_excerpt": "Designed a Structured Streaming prototype and productionised micro-batch Auto Loader pipeline on Databricks ingesting Kafka payment authorisation events via Event Hubs with 90-second end-to-end latency for the Risk & Fraud operations team.",
+                "verification_status": "verified"
+              }
+            ],
+            "rationale": "Prioritises Databricks, Delta Lake, Unity Catalog, and dbt at the front of the list and surfaces verified Auto Loader / Structured Streaming experience from extended evidence."
+          },
+          {
+            "group_id": "sg_4",
+            "category": "DevOps, Governance & Data Quality",
+            "ordered_skills": [
+              "GitHub Actions",
+              "CI/CD",
+              "Data contracts",
+              "Lineage documentation",
+              "Automated testing",
+              "Observability",
+              "Azure DevOps"
+            ],
+            "removed_skills": [],
+            "added_from_evidence": [],
+            "rationale": "Reorders GitHub Actions, CI/CD, data contracts, and lineage to mirror the JD's governance and DevOps priorities."
+          }
+        ],
+        "roles": [
+          {
+            "role_id": "role_1",
+            "bullets": [
+              {
+                "proposal_id": "b_1_1",
+                "action": "modify",
+                "source_bullet_id": "b_1_1",
+                "proposed_text": "Architected incremental dbt and Databricks Medallion pipelines (PySpark/SQL) processing 1.4B daily payment ledger events, cutting nightly batch SLA from 4.5 hours to 38 minutes.",
+                "jd_requirement": "Own and scale Medallion lakehouse pipelines in Databricks, PySpark, and dbt handling billions of payment and ledger events",
+                "rationale": "Explicitly highlights PySpark/SQL alongside payment ledger scale to match the lead JD responsibility.",
+                "evidence_source": "master_cv",
+                "evidence_excerpt": "Architected incremental dbt and Databricks Medallion pipelines ingesting 1.4B daily payment ledger events, reducing nightly batch SLA from 4.5 hours to 38 minutes.",
+                "verification_status": "verified",
+                "metric_warning": false,
+                "warning_message": ""
+              },
+              {
+                "proposal_id": "b_1_2",
+                "action": "keep",
+                "source_bullet_id": "b_1_2",
+                "proposed_text": "Led the zero-downtime migration of 75+ legacy SQL Server marts to Delta Lake and Unity Catalog, automating PySpark row-level parity checks to verify 99.9% reconciliation accuracy.",
+                "jd_requirement": "Deep production experience with Databricks, Delta Lake, and Unity Catalog",
+                "rationale": "Already directly demonstrates Delta Lake, Unity Catalog, and PySpark reconciliation.",
+                "evidence_source": "master_cv",
+                "evidence_excerpt": "Led the zero-downtime migration of 75+ legacy SQL Server marts to Delta Lake and Unity Catalog, automating PySpark row-level parity checks to verify 99.9% reconciliation accuracy.",
+                "verification_status": "verified",
+                "metric_warning": false,
+                "warning_message": ""
+              },
+              {
+                "proposal_id": "b_1_3",
+                "action": "modify",
+                "source_bullet_id": "b_1_3",
+                "proposed_text": "Partnered with FinOps stakeholders to deliver £420k in annual Databricks compute savings by rightsizing job clusters, adopting liquid clustering on core Gold tables, and enforcing query cost budgets.",
+                "jd_requirement": "Partner with Platform and FinOps leads to optimise Databricks compute spend",
+                "rationale": "Frames existing verified £420k cost optimisation squarely around FinOps partnership.",
+                "evidence_source": "master_cv",
+                "evidence_excerpt": "Delivered £420k in annual cloud compute savings by rightsizing Databricks job clusters, introducing liquid clustering on core Gold tables, and enforcing query cost budgets.",
+                "verification_status": "verified",
+                "metric_warning": false,
+                "warning_message": ""
+              },
+              {
+                "proposal_id": "b_1_4",
+                "action": "keep",
+                "source_bullet_id": "b_1_4",
+                "proposed_text": "Standardised CI/CD workflows across 14 engineers using GitHub Actions, dbt slim CI, and automated schema contract tests, reducing production pipeline incidents by 55%.",
+                "jd_requirement": "Standardise CI/CD (GitHub Actions, slim CI) and automated data quality testing",
+                "rationale": "Strong exact match for GitHub Actions, dbt slim CI, and incident reduction.",
+                "evidence_source": "master_cv",
+                "evidence_excerpt": "Standardised CI/CD workflows across 14 engineers using GitHub Actions, dbt slim CI, and automated schema contract tests, reducing production pipeline incidents by 55%.",
+                "verification_status": "verified",
+                "metric_warning": false,
+                "warning_message": ""
+              },
+              {
+                "proposal_id": "role_1__add_1",
+                "action": "add",
+                "source_bullet_id": null,
+                "proposed_text": "Productionised a Databricks Auto Loader micro-batch pipeline ingesting Kafka payment authorisation events via Event Hubs at 90-second end-to-end latency with dead-letter quarantine tables for Risk and Fraud analytics.",
+                "jd_requirement": "Build low-latency streaming / micro-batch ingestion pipelines (Kafka / Event Hubs / Auto Loader) powering Fraud and Risk analytics",
+                "rationale": "Directly covers the JD's streaming/Fraud requirement using verified project detail from your extended evidence doc.",
+                "evidence_source": "extended_evidence",
+                "evidence_excerpt": "Designed a Structured Streaming prototype and productionised micro-batch Auto Loader pipeline on Databricks ingesting Kafka payment authorisation events via Event Hubs with 90-second end-to-end latency for the Risk & Fraud operations team.",
+                "verification_status": "verified",
+                "metric_warning": false,
+                "warning_message": ""
+              },
+              {
+                "proposal_id": "role_1__add_2",
+                "action": "add",
+                "source_bullet_id": null,
+                "proposed_text": "Co-authored the Unity Catalog governance and lineage charter—implementing PII masking policies and immutable audit logs across 18 FCA Consumer Duty KPIs traced from Bronze to Power BI.",
+                "jd_requirement": "Enforce Unity Catalog data governance, PII masking, column-level lineage, and audit-ready controls for FCA regulatory reporting",
+                "rationale": "Surfaces verified FCA regulatory reporting and Unity Catalog PII masking work from extended evidence.",
+                "evidence_source": "extended_evidence",
+                "evidence_excerpt": "Co-authored the Data Governance & Lineage Charter covering PII masking via Unity Catalog row/column policies, retention schedules, and immutable audit logs for FCA Consumer Duty reporting.",
+                "verification_status": "verified",
+                "metric_warning": false,
+                "warning_message": ""
+              }
+            ]
+          },
+          {
+            "role_id": "role_2",
+            "bullets": [
+              {
+                "proposal_id": "b_2_1",
+                "action": "keep",
+                "source_bullet_id": "b_2_1",
+                "proposed_text": "Engineered governed supply-chain and store-inventory dimensional models serving 220+ commercial stakeholders across 450 UK stores, halving weekly trading report refresh times.",
+                "jd_requirement": "Strong background in dimensional modelling",
+                "rationale": "Demonstrates large-scale dimensional modelling impact.",
+                "evidence_source": "master_cv",
+                "evidence_excerpt": "Engineered governed supply-chain and store-inventory dimensional models serving 220+ commercial stakeholders across 450 UK stores, halving weekly trading report refresh times.",
+                "verification_status": "verified",
+                "metric_warning": false,
+                "warning_message": ""
+              },
+              {
+                "proposal_id": "b_2_3",
+                "action": "keep",
+                "source_bullet_id": "b_2_3",
+                "proposed_text": "Established column-level lineage and automated reconciliation assertions for external financial audits across £1.2B in annual retail turnover.",
+                "jd_requirement": "Column-level lineage and audit-ready controls",
+                "rationale": "Reinforces multi-company track record in audited financial lineage.",
+                "evidence_source": "master_cv",
+                "evidence_excerpt": "Established column-level lineage and automated reconciliation assertions for external financial audits across £1.2B in annual retail turnover.",
+                "verification_status": "verified",
+                "metric_warning": false,
+                "warning_message": ""
+              }
+            ]
+          }
+        ],
+        "jd_gaps": [
+          {
+            "requirement": "Apache Iceberg open table format",
+            "priority": "nice_to_have",
+            "mitigation_note": "No direct Iceberg evidence found in Master CV or Extended Evidence. Emphasise deep Delta Lake, Liquid Clustering, and Unity Catalog UniForm/interoperability concepts if raised at interview."
+          },
+          {
+            "requirement": "Rust for high-throughput ingestion services",
+            "priority": "nice_to_have",
+            "mitigation_note": "Not present in your profile. Keep focus on Python, PySpark, and Databricks Auto Loader throughput achievements."
+          }
+        ],
+        "overall_fit_notes": "Very strong fit (9/10 core requirements met directly). Approving the two extended-evidence additions for Auto Loader/Kafka Risk telemetry and FCA Unity Catalog PII masking closes the only remaining core gaps without stretching facts."
+      },
+      "decision_state": {
+        "header": { "status": "accepted", "custom_text": "" },
+        "summary": { "status": "accepted", "custom_text": "" },
+        "skill_groups": {
+          "sg_1": { "status": "accepted", "custom_skills": [] }
+        },
+        "bullets": {
+          "b_1_1": { "status": "accepted", "custom_text": "", "hidden": false },
+          "b_1_3": { "status": "pending", "custom_text": "", "hidden": false }
+        },
+        "additions": {
+          "role_1__add_1": { "status": "accepted", "custom_text": "", "hidden": false },
+          "role_1__add_2": { "status": "pending", "custom_text": "", "hidden": false }
+        },
+        "custom_bullets": [],
+        "hidden_sections": []
+      },
+      "cover_letter": {
+        "tone": "standard",
+        "custom_note": "Keep concise and grounded in core ledger pipelines and FinOps impact.",
+        "content": "Dear Hiring Team,\n\nI am writing to apply for the Senior Data Engineer (Core Ledger & Risk) role at ThamesPay Digital Bank. Over the past six years—most recently leading a seven-person core data engineering squad at Northstar FinTech—I have specialised in building governed Databricks lakehouse platforms, dbt transformation layers, and regulatory-ready financial data pipelines.\n\nTwo aspects of ThamesPay's brief closely mirror my recent production work. First, I architected incremental dbt and Databricks Medallion pipelines (PySpark/SQL) processing 1.4B daily payment ledger events, reducing our nightly batch SLA from 4.5 hours to 38 minutes, and productionised a Databricks Auto Loader pipeline ingesting Kafka payment authorisation events via Event Hubs at 90-second latency for Risk and Fraud analytics. Second, I led a zero-downtime migration of 75+ legacy SQL Server marts to Delta Lake and Unity Catalog while delivering £420k in annual compute savings through cluster rightsizing and liquid clustering.\n\nBeyond platform architecture, I care deeply about engineering governance and team enablement—having standardised GitHub Actions and dbt slim CI across 14 engineers to cut production incidents by 55%. I would welcome the chance to discuss how this experience can support ThamesPay's Core Ledger and Risk platform roadmap.\n\nYours faithfully,\nAlex Morgan"
+      },
+      "short_intros": [
+        {
+          "preset": "why_this_role",
+          "content": "I'm excited by ThamesPay's Core Ledger & Risk platform role because it sits right at the intersection of my strongest production work: scaling high-volume payment ledger Medallion pipelines in Databricks and dbt (1.4B daily events), delivering 90-second Risk & Fraud event ingestion via Auto Loader/Event Hubs, and pairing Unity Catalog governance with tangible FinOps discipline (£420k/year compute savings)."
+        },
+        {
+          "preset": "recruiter_dm",
+          "content": "Hi — I saw the Senior Data Engineer (Core Ledger & Risk) opening at ThamesPay and it's a close match for my background. I currently lead a 7-person Databricks/dbt platform squad at Northstar FinTech (1.4B daily payment ledger events, Unity Catalog migration across 75+ marts, and 90s Auto Loader Risk pipelines). I've submitted an application and would be glad to connect if helpful."
+        }
+      ],
+      "qa_items": [
+        {
+          "id": "demo-qa-1",
+          "question": "Tell us about a time you balanced strict regulatory/audit requirements with engineering delivery speed. (Max 150 words)",
+          "limit_type": "words",
+          "limit_value": 150,
+          "answer": "At Northstar FinTech, I co-authored our Unity Catalog governance charter for FCA Consumer Duty reporting while our squad was simultaneously migrating 75+ legacy marts to Databricks. Rather than adding manual sign-off gates that slow releases, we embedded governance into CI/CD: Unity Catalog row and column PII masking policies were managed as code via Terraform, dbt slim CI ran automated schema contract tests on every pull request, and PySpark parity scripts verified 99.9% reconciliation against legacy tables. We traced 18 regulatory KPIs end-to-end from Bronze ingestion to executive Power BI dashboards, passing external audit review with zero rework while cutting production pipeline incidents by 55%.",
+          "evidence_notes": [
+            "Approved CV (Northstar FinTech): 75+ legacy marts migrated to Delta Lake & Unity Catalog with 99.9% PySpark parity checks; GitHub Actions & dbt slim CI cut incidents by 55%.",
+            "Extended Evidence (FCA Audit Readiness): Co-authored Data Governance & Lineage Charter with Unity Catalog PII masking across 18 regulatory KPIs; Terraform-managed workspaces."
+          ]
+        }
+      ],
+      "salary_research": {
+        "query_location": "London, UK (Hybrid)",
+        "currency": "GBP",
+        "summary": {
+          "role_summary": "Senior Data Engineer — UK FinTech / Digital Banking (Databricks, PySpark, dbt, Regulatory Risk)",
+          "location": "London, UK (Hybrid)",
+          "currency": "GBP",
+          "base_low": 85000,
+          "base_median": 95000,
+          "base_high": 105000,
+          "total_comp_notes": "UK digital banks and regulated FinTechs typically add a 10%–20% annual performance bonus plus equity/RSUs (often £8k–£20k/year annualised) and 6%–10% employer pension contributions.",
+          "location_adjustment_notes": "London hybrid roles carry a ~12%–18% premium over Manchester/Leeds regional hubs (where comparable Senior DE base salaries sit around £68k–£85k). Fully remote UK roles tend to anchor near £75k–£95k.",
+          "bands": [
+            {
+              "label": "Mid-to-Senior (4–5 yrs)",
+              "low_gbp": 70000,
+              "median_gbp": 80000,
+              "high_gbp": 90000,
+              "notes": "Hands-on pipeline delivery with emerging architecture ownership."
+            },
+            {
+              "label": "Senior / Tech Lead (5–8 yrs)",
+              "low_gbp": 85000,
+              "median_gbp": 95000,
+              "high_gbp": 112000,
+              "notes": "Target band matching 6+ yrs experience, platform leadership, Databricks/Unity Catalog depth, and FCA audit ownership."
+            },
+            {
+              "label": "Staff / Principal (8+ yrs)",
+              "low_gbp": 110000,
+              "median_gbp": 125000,
+              "high_gbp": 145000,
+              "notes": "Multi-squad architectural authority across banking domains."
+            }
+          ],
+          "negotiation_points": [
+            "Anchor in the £92k–£105k base range given direct payment ledger scale (1.4B events/day) and verified £420k/year Databricks FinOps ROI.",
+            "Clarify whether bonus is contractual vs discretionary, pension matching cap, and equity vesting/liquidity schedule.",
+            "Factor London hybrid commute costs (2 days/week) if travelling from outside Zones 1–4."
+          ],
+          "caveats": "Seeded synthetic benchmark for Demo Mode. Click 'Refresh salary research' with a configured GEMINI_API_KEY to fetch live Google Search-grounded UK market data."
+        },
+        "sources": [
+          {
+            "title": "Levels.fyi — Data Engineer Salaries in London, United Kingdom",
+            "uri": "https://www.levels.fyi/t/data-engineer/locations/london-metro-area"
+          },
+          {
+            "title": "Harnham UK Data & Analytics Salary Guide",
+            "uri": "https://www.harnham.com/the-harnham-data-analytics-salary-guide/"
+          },
+          {
+            "title": "Glassdoor UK — Senior Data Engineer Salaries in London",
+            "uri": "https://www.glassdoor.co.uk/Salaries/london-senior-data-engineer-salary-SRCH_IL.0,6_IM1035_KO7,27.htm"
+          }
+        ],
+        "search_queries": [
+          "Senior Data Engineer salary London UK FinTech Databricks 2026",
+          "Harnham UK Data Engineering salary guide Senior Data Engineer London"
+        ]
+      }
+    },
+    {
+      "id": "demo-app-clydegrid-de",
+      "company": "ClydeGrid Energy Analytics",
+      "role_title": "Lead Analytics & Data Engineer",
+      "location": "Remote (UK)",
+      "job_url": "https://jobs.clydegrid.example.co.uk/lead-data-engineer",
+      "status": "draft",
+      "steering_note": "",
+      "jd_text": "ClydeGrid Energy Analytics is looking for a Lead Analytics & Data Engineer (Remote, UK) to modernise our smart-meter telemetry warehouse.\n\nResponsibilities:\n- Design scalable dimensional models and dbt semantic layers on Azure Databricks and Power BI.\n- Standardise CI/CD, data quality assertions, and lineage across 30+ grid telemetry datasets.\n- Mentor analysts and drive self-serve SQL adoption across Operations and Commercial teams.\n\nRequirements:\n- Strong SQL, Python, dbt, Azure Databricks, and Power BI semantic layer expertise.\n- Proven impact optimising data warehouse performance and operational reliability.",
+      "tailoring_proposal": null,
+      "decision_state": null,
+      "cover_letter": null,
+      "short_intros": [],
+      "qa_items": [],
+      "salary_research": null
+    }
+  ]
+}

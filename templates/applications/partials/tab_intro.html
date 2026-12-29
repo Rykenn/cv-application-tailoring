@@ -1,0 +1,84 @@
+{% from "components/alerts.html" import banner %}
+{% from "components/buttons.html" import primary_button %}
+
+{% set current_preset = selected_preset | default('why_this_role') %}
+{% set current_intro = short_intros.get(current_preset) %}
+
+<div class="space-y-5 max-w-4xl">
+
+  {% if companion_error %}
+    {{ banner(companion_error, tone="error", title="Intro generation error") }}
+  {% endif %}
+  {% if companion_saved %}
+    {{ banner("Short intro saved.", tone="success") }}
+  {% endif %}
+
+  <!-- Generator Bar -->
+  <form hx-post="/applications/{{ app_data.id }}/intro/generate"
+        hx-target="#workspace-tab-content"
+        hx-swap="innerHTML"
+        hx-indicator="#intro-gen-indicator"
+        class="app-panel p-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div class="flex-1">
+      <h2 class="text-sm font-semibold text-[var(--text-primary)]">Short Summary &amp; Intro Generator</h2>
+      <p class="text-xs text-[var(--text-muted)] mt-0.5">
+        Quick grounded pitches built strictly from your finalised CV (approved edits only).
+      </p>
+      <div class="mt-3 max-w-xs">
+        <label for="intro-preset" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Format preset</label>
+        <select id="intro-preset" name="preset" class="app-input">
+          {% for key, lbl in intro_presets %}
+            <option value="{{ key }}" {% if current_preset == key %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 shrink-0">
+      <span id="intro-gen-indicator" class="htmx-indicator items-center gap-1.5 text-xs text-[var(--text-muted)]">
+        <span class="spinner-sm"></span> Writing…
+      </span>
+      {{ primary_button("Generate intro", type="submit", disabled=(not has_gemini_api_key)) }}
+    </div>
+  </form>
+
+  <!-- Saved Intro Variants -->
+  <div class="app-panel divide-y divide-[var(--border)]">
+    {% for key, lbl in intro_presets %}
+      {% set rec = short_intros.get(key) %}
+      {% set stale = rec and rec.generated_cv_hash and rec.generated_cv_hash != app_data.approved_cv_hash %}
+      <form hx-post="/applications/{{ app_data.id }}/intro/save"
+            hx-target="#workspace-tab-content"
+            hx-swap="innerHTML"
+            class="p-5 space-y-3"
+            x-data="{ txt: '' }"
+            x-init="txt = $refs.introArea.value">
+        <input type="hidden" name="preset" value="{{ key }}">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-sm font-medium text-[var(--text-primary)]">{{ lbl }}</h3>
+            {% if stale %}
+              <span class="status-pill status-pill-warn">CV changed since draft</span>
+            {% endif %}
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-mono tabular-nums text-[var(--text-muted)]"
+                  x-text="(txt.trim() ? txt.trim().split(/\s+/).length : 0) + ' words'"></span>
+            <button type="button"
+                    onclick="window.cvApp.copyFromId('intro-txt-{{ key }}', this)"
+                    class="btn-outline-app btn-sm">Copy</button>
+            <button type="submit" class="btn-outline-app btn-sm">Save</button>
+          </div>
+        </div>
+        <textarea id="intro-txt-{{ key }}"
+                  x-ref="introArea"
+                  name="content"
+                  x-model="txt"
+                  rows="4"
+                  placeholder="Not generated yet — pick '{{ lbl }}' above and click Generate intro, or write directly here."
+                  class="app-input text-sm resize-y">{{ rec.content if rec else '' }}</textarea>
+      </form>
+    {% endfor %}
+  </div>
+
+</div>

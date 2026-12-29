@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}CV &amp; Application Tailor{% endblock %}</title>
+  <link rel="stylesheet" href="/static/dist/app.css">
+  <link rel="stylesheet" href="/static/css/cv-print.css">
+  <script>
+    (function () {
+      const m = localStorage.getItem("cv_tailor_theme") || "system";
+      const d = m === "dark" || (m === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      if (d) document.documentElement.classList.add("dark");
+    })();
+  </script>
+  <script src="/static/vendor/htmx.min.js" defer></script>
+  <script src="/static/vendor/basecoat.all.min.js" defer></script>
+  <script src="/static/js/app.js" defer></script>
+  {% block head_scripts %}{% endblock %}
+  <script src="/static/vendor/alpine.min.js" defer></script>
+</head>
+<body class="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text-primary)]">
+
+  <!-- Compact 56px Top Bar (DESIGN.md Layout Rules) -->
+  <header class="sticky top-0 z-30 h-14 border-b border-[var(--border)] bg-[var(--surface)]">
+    <div class="h-full max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-4">
+      <div class="flex items-center gap-3 sm:gap-6 min-w-0">
+        <a href="/applications" class="text-sm font-semibold tracking-tight text-[var(--text-primary)] truncate">
+          CV &amp; Application Tailor
+        </a>
+        <nav aria-label="Primary" class="hidden sm:flex items-center gap-1">
+          {% set nav_items = [
+            ('applications', 'Applications', '/applications'),
+            ('profile', 'Master Profile', '/profile'),
+            ('settings', 'Settings', '/settings')
+          ] %}
+          {% for key, label, href in nav_items %}
+            <a href="{{ href }}"
+               class="px-3 py-1.5 rounded-md text-sm font-medium transition-colors
+                      {% if active_nav == key %}
+                        bg-[var(--surface-subtle)] text-[var(--text-primary)]
+                      {% else %}
+                        text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]
+                      {% endif %}">
+              {{ label }}
+            </a>
+          {% endfor %}
+        </nav>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <!-- Profile Mode Switcher (Private vs Demo) -->
+        <form method="post" action="/settings/mode" class="inline-flex">
+          <input type="hidden" name="mode" value="{{ 'private' if profile_mode == 'demo' else 'demo' }}">
+          <input type="hidden" name="next" value="{{ request.url.path }}">
+          <button type="submit"
+                  title="Switch between Private profile and Demo showcase"
+                  class="status-pill cursor-pointer hover:opacity-90 {{ 'status-pill-warn' if profile_mode == 'demo' else 'status-pill-success' }}">
+            <span>{{ 'Demo Mode' if profile_mode == 'demo' else 'Private' }}</span>
+          </button>
+        </form>
+
+        <button type="button"
+                onclick="window.cvApp.toggleTheme()"
+                class="hidden sm:inline-flex btn-outline-app btn-sm"
+                aria-label="Toggle colour theme">
+          <span id="theme-toggle-label">Theme</span>
+        </button>
+
+        <!-- Mobile nav menu button (390px) -->
+        <div class="sm:hidden relative" x-data="{ open: false }">
+          <button type="button"
+                  @click="open = !open"
+                  class="btn-outline-app btn-sm"
+                  aria-label="Open navigation menu">
+            Menu
+          </button>
+          <div x-show="open"
+               x-cloak
+               @click.outside="open = false"
+               class="absolute right-0 mt-2 w-44 app-panel p-1.5 z-50">
+            <a href="/applications" class="block px-3 py-2 rounded-md text-sm hover:bg-[var(--surface-subtle)]">Applications</a>
+            <a href="/profile" class="block px-3 py-2 rounded-md text-sm hover:bg-[var(--surface-subtle)]">Master Profile</a>
+            <a href="/settings" class="block px-3 py-2 rounded-md text-sm hover:bg-[var(--surface-subtle)]">Settings</a>
+            <button type="button"
+                    onclick="window.cvApp.toggleTheme()"
+                    class="w-full text-left px-3 py-2 rounded-md text-sm hover:bg-[var(--surface-subtle)]">
+              Toggle theme
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  {% if profile_mode == 'demo' %}
+  <div class="border-b border-[var(--border)] bg-[var(--surface-subtle)]">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+      <span>
+        Viewing <strong class="font-medium text-[var(--text-primary)]">Demo Mode</strong> (synthetic Data Engineer profile &amp; isolated <code class="font-mono">demo.db</code>).
+        {% if not has_private_profile %}
+          Set up your personal CV in <a href="/profile" class="underline text-[var(--accent)]">Master Profile</a> to use Private Mode.
+        {% endif %}
+      </span>
+      <form method="post" action="/settings/mode" class="inline">
+        <input type="hidden" name="mode" value="private">
+        <input type="hidden" name="next" value="{{ request.url.path }}">
+        <button type="submit" class="underline text-[var(--text-primary)] font-medium cursor-pointer">
+          Switch to Private Mode
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <main class="flex-1 w-full {% block main_container_class %}max-w-6xl mx-auto px-4 sm:px-6 py-6{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% macro banner(message, tone="info", title="", action_html="") -%}
+  {% set tone_styles = {
+    'info': 'border-[var(--border)] bg-[var(--surface-subtle)] text-[var(--text-primary)]',
+    'warn': 'border-[color-mix(in_srgb,var(--status-warn)_35%,var(--border))] bg-[color-mix(in_srgb,var(--status-warn)_9%,var(--surface))] text-[var(--text-primary)]',
+    'error': 'border-[color-mix(in_srgb,var(--status-error)_35%,var(--border))] bg-[color-mix(in_srgb,var(--status-error)_9%,var(--surface))] text-[var(--text-primary)]',
+    'success': 'border-[color-mix(in_srgb,var(--status-success)_35%,var(--border))] bg-[color-mix(in_srgb,var(--status-success)_9%,var(--surface))] text-[var(--text-primary)]'
+  } %}
+  {% set label_colors = {
+    'info': 'text-[var(--text-primary)]',
+    'warn': 'text-[var(--status-warn)]',
+    'error': 'text-[var(--status-error)]',
+    'success': 'text-[var(--status-success)]'
+  } %}
+  <div role="status" class="rounded-md border px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-3 {{ tone_styles.get(tone, tone_styles['info']) }}">
+    <div class="min-w-0 flex-1">
+      {% if title %}<p class="font-medium {{ label_colors.get(tone, '') }}">{{ title }}</p>{% endif %}
+      <p class="text-[var(--text-muted)] {% if title %}mt-0.5 text-xs{% endif %}">{{ message }}</p>
+    </div>
+    {% if action_html %}
+      <div class="shrink-0">{{ action_html | safe }}</div>
+    {% endif %}
+  </div>
+{%- endmacro %}

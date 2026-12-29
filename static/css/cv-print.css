@@ -1,0 +1,286 @@
+/* ==========================================================================
+   Shared CV & Cover Letter Print Stylesheet
+   - Uniform 18mm margins (top, right, bottom, left)
+   - Default font: Arial (overridable via --cv-font CSS custom property)
+   - Isolated white paper surface even when app shell is in dark mode
+   - Used identically by Live CV Preview and Headless Chrome/Edge PDF Export
+   ========================================================================== */
+
+:root {
+  --cv-font: Arial, "Helvetica Neue", Helvetica, sans-serif;
+  --cv-page-width: 210mm;
+  --cv-page-height: 297mm;
+  --cv-margin: 18mm;
+}
+
+.cv-paper-surface {
+  background-color: #FFFFFF !important;
+  color: #000000 !important;
+  font-family: var(--cv-font);
+  font-size: 10pt;
+  line-height: 1.28;
+  box-sizing: border-box;
+  width: 100%;
+  padding: var(--cv-margin);
+  border: 1px solid #CBD5E1;
+  border-radius: 4px;
+  position: relative;
+  overflow-wrap: break-word;
+}
+
+.cv-paper-surface * {
+  box-sizing: border-box;
+  color: inherit;
+  font-family: inherit;
+}
+
+.cv-paper-surface.cv-preview-scaled {
+  max-width: var(--cv-page-width);
+  margin: 0 auto;
+  min-height: var(--cv-page-height);
+}
+
+/* Soft page-break guide line inside live preview only (hidden in print/PDF) */
+.cv-page-guide {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--cv-page-height);
+  border-top: 1px dashed #94A3B8;
+  pointer-events: none;
+}
+
+.cv-page-guide-label {
+  position: absolute;
+  right: 8px;
+  top: -18px;
+  font-family: ui-sans-serif, system-ui, sans-serif !important;
+  font-size: 10px;
+  color: #64748B !important;
+  background-color: #FFFFFF;
+  padding: 0 4px;
+}
+
+/* Header block — calibrated to reference CV */
+.cv-name {
+  font-size: 17pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  margin: 0 0 5pt 0;
+  color: #000000 !important;
+}
+
+.cv-headline {
+  font-size: 10.5pt;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0 0 5pt 0;
+  color: #000000 !important;
+}
+
+.cv-contact {
+  font-size: 9.5pt;
+  font-weight: 400;
+  line-height: 1.3;
+  margin: 0 0 12pt 0;
+  color: #000000 !important;
+}
+
+.cv-contact a {
+  color: #334155 !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* Section headings — ALL CAPS bold, clean whitespace separation, no heavy rules */
+.cv-section {
+  margin-top: 11pt;
+}
+
+.cv-section-heading {
+  font-size: 10.5pt;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+  margin: 0 0 5pt 0;
+  color: #000000 !important;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+/* Summary paragraphs */
+.cv-summary-p {
+  font-size: 10pt;
+  line-height: 1.28;
+  margin: 0 0 6pt 0;
+}
+
+.cv-summary-p:last-child {
+  margin-bottom: 0;
+}
+
+/* Technical Skills bulleted list */
+.cv-skills-list {
+  list-style-type: disc;
+  margin: 0;
+  padding-left: 6mm;
+}
+
+.cv-skills-list li {
+  font-size: 10pt;
+  line-height: 1.28;
+  margin: 0 0 2.5pt 0;
+  padding-left: 1.5mm;
+}
+
+.cv-skills-list li:last-child {
+  margin-bottom: 0;
+}
+
+.cv-skill-cat {
+  font-weight: 700;
+}
+
+/* Work Experience hierarchy */
+.cv-company-block {
+  margin-bottom: 8pt;
+}
+
+.cv-company-block:last-child {
+  margin-bottom: 0;
+}
+
+.cv-company-header {
+  font-size: 10pt;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0 0 3pt 0;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.cv-role-block {
+  margin-bottom: 6pt;
+}
+
+.cv-role-block:last-child {
+  margin-bottom: 0;
+}
+
+.cv-role-title {
+  font-size: 10pt;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.25;
+  margin: 0 0 2pt 0;
+  page-break-after: avoid;
+  break-after: avoid;
+}
+
+.cv-role-context {
+  font-size: 10pt;
+  font-style: italic;
+  line-height: 1.28;
+  margin: 0 0 4pt 0;
+}
+
+.cv-bullet-list {
+  list-style-type: disc;
+  margin: 0;
+  padding-left: 7.5mm;
+}
+
+.cv-bullet-list li {
+  font-size: 10pt;
+  line-height: 1.28;
+  margin: 0 0 3.5pt 0;
+  padding-left: 1.5mm;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.cv-bullet-list li:last-child {
+  margin-bottom: 0;
+}
+
+/* Education, Certifications, Projects, Interests */
+.cv-entry {
+  margin-bottom: 5pt;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.cv-entry:last-child {
+  margin-bottom: 0;
+}
+
+.cv-entry-primary {
+  font-size: 10pt;
+  font-weight: 700;
+  line-height: 1.28;
+  margin: 0 0 1.5pt 0;
+}
+
+.cv-entry-secondary {
+  font-size: 10pt;
+  font-weight: 400;
+  line-height: 1.28;
+  margin: 0;
+}
+
+/* Cover letter specific typography */
+.cv-cl-date {
+  font-size: 10pt;
+  margin: 0 0 10pt 0;
+  color: #334155 !important;
+}
+
+.cv-cl-paragraph {
+  font-size: 10pt;
+  line-height: 1.42;
+  margin: 0 0 9pt 0;
+}
+
+/* Print / Headless Chrome PDF rules */
+@page {
+  size: A4;
+  margin: 18mm;
+}
+
+@page letter-page {
+  size: letter;
+  margin: 18mm;
+}
+
+@media screen and (max-width: 639px) {
+  .cv-paper-surface {
+    padding: 16px;
+    font-size: 9pt;
+  }
+}
+
+@media print {
+  html, body {
+    background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .no-print,
+  .cv-page-guide {
+    display: none !important;
+  }
+
+  .cv-paper-surface {
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    box-shadow: none !important;
+  }
+}

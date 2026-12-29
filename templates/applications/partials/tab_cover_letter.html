@@ -1,0 +1,107 @@
+{% from "components/alerts.html" import banner %}
+{% from "components/buttons.html" import primary_button, outline_button %}
+
+<div class="space-y-5 max-w-4xl">
+
+  {% if companion_error %}
+    {{ banner(companion_error, tone="error", title="Cover letter error") }}
+  {% endif %}
+  {% if companion_saved %}
+    {{ banner("Cover letter edits saved.", tone="success") }}
+  {% endif %}
+  {% if is_stale %}
+    {{ banner(
+      "Your approved CV changed after this cover letter was drafted. Regenerate to align with your latest approved bullets, or edit manually below.",
+      tone="warn",
+      title="CV updated since this draft"
+    ) }}
+  {% endif %}
+
+  <!-- Generation Controls -->
+  <form hx-post="/applications/{{ app_data.id }}/cover-letter/generate"
+        hx-target="#workspace-tab-content"
+        hx-swap="innerHTML"
+        hx-indicator="#cl-gen-indicator"
+        class="app-panel p-5 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-sm font-semibold text-[var(--text-primary)]">Cover Letter Drafter</h2>
+        <p class="text-xs text-[var(--text-muted)]">
+          Grounded strictly in your finalised CV (approved edits only), the JD, and Extended Evidence.
+        </p>
+      </div>
+      <span id="cl-gen-indicator" class="htmx-indicator items-center gap-1.5 text-xs text-[var(--text-muted)]">
+        <span class="spinner-sm"></span> Drafting with {{ app_settings.model_fast }}…
+      </span>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+      <div class="sm:col-span-3">
+        <label for="cl-tone" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Tone &amp; length</label>
+        <select id="cl-tone" name="tone" class="app-input">
+          {% set current_tone = cover_letter.tone if cover_letter else 'standard' %}
+          <option value="concise" {% if current_tone == 'concise' %}selected{% endif %}>Concise (~240 words)</option>
+          <option value="standard" {% if current_tone == 'standard' %}selected{% endif %}>Standard (~330 words)</option>
+          <option value="technical" {% if current_tone == 'technical' %}selected{% endif %}>Technical depth</option>
+        </select>
+      </div>
+      <div class="sm:col-span-6">
+        <label for="cl-note" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Optional angle / focus</label>
+        <input id="cl-note"
+               name="custom_note"
+               type="text"
+               value="{{ cover_letter.custom_note if cover_letter else '' }}"
+               placeholder="e.g. Mention interest in FCA-regulated financial platforms"
+               class="app-input">
+      </div>
+      <div class="sm:col-span-3 flex justify-end">
+        {{ primary_button(
+          "Regenerate draft" if (cover_letter and cover_letter.content) else "Generate cover letter",
+          type="submit",
+          extra_class="w-full",
+          disabled=(not has_gemini_api_key)
+        ) }}
+      </div>
+    </div>
+  </form>
+
+  <!-- Editable Cover Letter Body + Exports -->
+  <form hx-post="/applications/{{ app_data.id }}/cover-letter/save"
+        hx-target="#workspace-tab-content"
+        hx-swap="innerHTML"
+        class="app-panel p-5 space-y-4"
+        x-data="{ body: '' }"
+        x-init="body = $refs.clTextarea.value">
+    <input type="hidden" name="tone" value="{{ cover_letter.tone if cover_letter else 'standard' }}">
+    <input type="hidden" name="custom_note" value="{{ cover_letter.custom_note if cover_letter else '' }}">
+
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-3 text-xs text-[var(--text-muted)]">
+        <span class="font-medium text-[var(--text-primary)]">Draft editor</span>
+        <span class="font-mono tabular-nums"
+              x-text="(body.trim() ? body.trim().split(/\s+/).length : 0) + ' words'"></span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button"
+                onclick="window.cvApp.copyFromId('cl-content-textarea', this)"
+                class="btn-outline-app btn-sm">Copy text</button>
+        {% if cover_letter and cover_letter.content %}
+          <a href="/applications/{{ app_data.id }}/export/cover-letter.docx" class="btn-outline-app btn-sm">Export DOCX</a>
+          <a href="/applications/{{ app_data.id }}/export/{{ 'cover-letter.pdf' if pdf_available else 'cover-letter/print' }}" class="btn-outline-app btn-sm">
+            {{ 'Export PDF' if pdf_available else 'Print PDF' }}
+          </a>
+        {% endif %}
+        <button type="submit" class="btn-outline-app btn-sm">Save edits</button>
+      </div>
+    </div>
+
+    <textarea id="cl-content-textarea"
+              x-ref="clTextarea"
+              name="content"
+              x-model="body"
+              rows="16"
+              placeholder="Generate a grounded cover letter above or write your own draft here..."
+              class="app-input leading-6 resize-y">{{ cover_letter.content if cover_letter else '' }}</textarea>
+  </form>
+
+</div>

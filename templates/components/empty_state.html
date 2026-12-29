@@ -1,0 +1,9 @@
+{% macro empty_state(title, description, action_html="") -%}
+<div class="app-panel px-6 py-10 text-center">
+  <h2 class="text-sm font-semibold text-[var(--text-primary)]">{{ title }}</h2>
+  <p class="mt-1 text-sm text-[var(--text-muted)] max-w-md mx-auto">{{ description }}</p>
+  {% if action_html %}
+    <div class="mt-4 flex justify-center">{{ action_html | safe }}</div>
+  {% endif %}
+</div>
+{%- endmacro %}

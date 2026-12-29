@@ -1,0 +1,43 @@
+{% macro workspace_tabs(app_id, active_tab) -%}
+{% set items = [
+  ('tailor', 'CV Tailor & Diff'),
+  ('cover_letter', 'Cover Letter'),
+  ('intro', 'Short Intro'),
+  ('qa', 'Application Q&A'),
+  ('salary', 'Salary Research')
+] %}
+<nav aria-label="Application sections" class="flex items-center gap-1 overflow-x-auto border-b border-[var(--border)] -mb-px">
+  {% for key, label in items %}
+    {% set is_active = (active_tab == key) %}
+    <a href="/applications/{{ app_id }}?tab={{ key }}"
+       hx-get="/applications/{{ app_id }}/tab/{{ key }}"
+       hx-target="#workspace-tab-content"
+       hx-swap="innerHTML"
+       hx-push-url="/applications/{{ app_id }}?tab={{ key }}"
+       hx-indicator="#tab-loading-indicator"
+       data-flush-tailor="true"
+       aria-current="{{ 'page' if is_active else 'false' }}"
+       class="shrink-0 px-3 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap
+              {% if is_active %}
+                border-[var(--accent)] text-[var(--accent)]
+              {% else %}
+                border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:border-[var(--border)]
+              {% endif %}"
+       onclick="
+         document.querySelectorAll('[aria-label=\'Application sections\'] a').forEach(el => {
+           el.classList.remove('border-[var(--accent)]', 'text-[var(--accent)]');
+           el.classList.add('border-transparent', 'text-[var(--text-muted)]');
+           el.setAttribute('aria-current', 'false');
+         });
+         this.classList.remove('border-transparent', 'text-[var(--text-muted)]');
+         this.classList.add('border-[var(--accent)]', 'text-[var(--accent)]');
+         this.setAttribute('aria-current', 'page');
+       ">
+      {{ label }}
+    </a>
+  {% endfor %}
+  <span id="tab-loading-indicator" class="htmx-indicator ml-auto pr-2 items-center gap-1.5 text-xs text-[var(--text-muted)]">
+    <span class="spinner-sm"></span> Loading
+  </span>
+</nav>
+{%- endmacro %}

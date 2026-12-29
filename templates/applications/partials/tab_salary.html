@@ -1,0 +1,165 @@
+{% from "components/alerts.html" import banner %}
+{% from "components/buttons.html" import primary_button %}
+
+<div class="space-y-5 max-w-4xl">
+
+  {% if companion_error %}
+    {{ banner(companion_error, tone="error", title="Salary research error") }}
+  {% endif %}
+
+  <!-- Research Trigger -->
+  <form hx-post="/applications/{{ app_data.id }}/salary/research"
+        hx-target="#workspace-tab-content"
+        hx-swap="innerHTML"
+        hx-indicator="#salary-run-indicator"
+        class="app-panel p-5 flex flex-col sm:flex-row sm:items-end gap-3">
+    <div class="flex-1 min-w-0">
+      <h2 class="text-sm font-semibold text-[var(--text-primary)]">UK Salary &amp; Market Benchmark Research</h2>
+      <p class="text-xs text-[var(--text-muted)] mt-0.5">
+        Uses <code class="font-mono">{{ app_settings.model_fast }}</code> with live Google Search grounding to retrieve UK GBP benchmarks and verified source links.
+      </p>
+      <div class="mt-3 max-w-md">
+        <label for="salary-location" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Target location / work pattern</label>
+        <input id="salary-location"
+               name="query_location"
+               type="text"
+               value="{{ salary_record.query_location if salary_record else (app_data.location or 'London, UK (Hybrid)') }}"
+               placeholder="e.g. London, UK (Hybrid) or Remote (UK)"
+               class="app-input">
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3 shrink-0">
+      <span id="salary-run-indicator" class="htmx-indicator items-center gap-1.5 text-xs text-[var(--text-muted)]">
+        <span class="spinner-sm"></span> Searching UK benchmarks…
+      </span>
+      {{ primary_button(
+        "Refresh salary research" if salary_record else "Run salary research",
+        type="submit",
+        disabled=(not has_gemini_api_key)
+      ) }}
+    </div>
+  </form>
+
+  {% if salary_record %}
+    {% set s = salary_record.summary %}
+
+    <!-- Overview & Range Table -->
+    <section class="app-panel overflow-hidden">
+      <div class="px-5 py-4 border-b border-[var(--border)] flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-semibold text-[var(--text-primary)]">{{ s.role_summary }}</h3>
+          <p class="text-xs text-[var(--text-muted)] mt-0.5">
+            Location: {{ s.location }} · Updated {{ salary_record.updated_at | short_date }}
+          </p>
+        </div>
+        <div class="text-right tabular-nums">
+          <div class="text-base font-semibold text-[var(--text-primary)]">
+            {{ s.base_low | gbp }} – {{ s.base_high | gbp }}
+          </div>
+          <div class="text-xs text-[var(--text-muted)]">
+            Median base: <strong class="text-[var(--text-primary)]">{{ s.base_median | gbp }}</strong> ({{ s.currency }})
+          </div>
+        </div>
+      </div>
+
+      {% if s.bands %}
+      <div class="overflow-x-auto border-b border-[var(--border)]">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-[var(--surface-subtle)] border-b border-[var(--border)] text-xs font-medium text-[var(--text-muted)]">
+              <th class="py-2.5 px-5">Seniority Tier</th>
+              <th class="py-2.5 px-4 text-right tabular-nums">Low</th>
+              <th class="py-2.5 px-4 text-right tabular-nums">Median</th>
+              <th class="py-2.5 px-4 text-right tabular-nums">High</th>
+              <th class="py-2.5 px-5">Notes</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)] text-sm">
+            {% for b in s.bands %}
+            <tr>
+              <td class="py-2.5 px-5 font-medium text-[var(--text-primary)] whitespace-nowrap">{{ b.label }}</td>
+              <td class="py-2.5 px-4 text-right tabular-nums text-[var(--text-muted)]">{{ b.low_gbp | gbp }}</td>
+              <td class="py-2.5 px-4 text-right tabular-nums font-medium text-[var(--text-primary)]">{{ b.median_gbp | gbp }}</td>
+              <td class="py-2.5 px-4 text-right tabular-nums text-[var(--text-muted)]">{{ b.high_gbp | gbp }}</td>
+              <td class="py-2.5 px-5 text-xs text-[var(--text-muted)]">{{ b.notes }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      <div class="divide-y divide-[var(--border)] text-sm">
+        {% if s.total_comp_notes %}
+        <div class="px-5 py-3.5">
+          <h4 class="text-xs font-medium text-[var(--text-muted)] mb-1">Total Compensation (Bonus, Equity, Pension)</h4>
+          <p class="text-[var(--text-primary)]">{{ s.total_comp_notes }}</p>
+        </div>
+        {% endif %}
+
+        {% if s.location_adjustment_notes %}
+        <div class="px-5 py-3.5">
+          <h4 class="text-xs font-medium text-[var(--text-muted)] mb-1">UK Location &amp; Remote Adjustment</h4>
+          <p class="text-[var(--text-primary)]">{{ s.location_adjustment_notes }}</p>
+        </div>
+        {% endif %}
+
+        {% if s.negotiation_points %}
+        <div class="px-5 py-3.5">
+          <h4 class="text-xs font-medium text-[var(--text-muted)] mb-1.5">Negotiation Leverage Points</h4>
+          <ul class="list-disc pl-5 space-y-1 text-[var(--text-primary)]">
+            {% for pt in s.negotiation_points %}
+              <li>{{ pt }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endif %}
+
+        {% if s.caveats %}
+        <div class="px-5 py-3 text-xs text-[var(--text-muted)] bg-[var(--surface-subtle)]/50">
+          {{ s.caveats }}
+        </div>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Grounded Sources (extracted directly from Gemini grounding_metadata) -->
+    <section class="app-panel p-5 space-y-3">
+      <h3 class="text-sm font-semibold text-[var(--text-primary)]">Grounded Search Sources</h3>
+      {% if salary_record.sources %}
+        <ul class="space-y-1.5 text-sm">
+          {% for src in salary_record.sources %}
+            <li class="flex items-baseline gap-2">
+              <span class="text-xs font-mono text-[var(--text-muted)] tabular-nums">{{ loop.index }}.</span>
+              <a href="{{ src.uri }}"
+                 target="_blank"
+                 rel="noopener noreferrer"
+                 class="text-[var(--accent)] hover:underline break-all">
+                {{ src.title }}
+              </a>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="text-xs text-[var(--text-muted)]">No external web grounding links were returned for this query.</p>
+      {% endif %}
+
+      {% if salary_record.search_queries %}
+        <div class="pt-2 border-t border-[var(--border)] text-xs text-[var(--text-muted)]">
+          <span class="font-medium">Queries executed:</span>
+          {{ salary_record.search_queries | join(' · ') }}
+        </div>
+      {% endif %}
+    </section>
+
+  {% else %}
+    <div class="app-panel p-8 text-center">
+      <p class="text-sm font-medium text-[var(--text-primary)]">No salary research cached yet</p>
+      <p class="text-xs text-[var(--text-muted)] mt-1">
+        Run salary research above to pull current UK GBP benchmarks and verified market source links via Google Search grounding.
+      </p>
+    </div>
+  {% endif %}
+
+</div>

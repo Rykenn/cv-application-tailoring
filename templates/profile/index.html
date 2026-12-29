@@ -1,0 +1,490 @@
+{% extends "base.html" %}
+{% from "components/buttons.html" import primary_button, outline_button %}
+{% from "components/alerts.html" import banner %}
+
+{% block title %}Master Profile — CV &amp; Application Tailor{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+
+  <!-- Header -->
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="text-xl font-semibold tracking-[-0.01em] text-[var(--text-primary)]">Master Profile</h1>
+      <p class="text-sm text-[var(--text-muted)] mt-0.5">
+        Structured source of truth for your CV and Extended Evidence doc. Private files live exclusively in <code class="font-mono">data/private/</code>.
+      </p>
+    </div>
+    {% if profile_mode == 'demo' %}
+      <form method="post" action="/profile/init-from-demo">
+        {{ primary_button("Copy Demo template into Private Mode", type="submit") }}
+      </form>
+    {% endif %}
+  </div>
+
+  {% if saved %}
+    {{ banner("Profile saved to data/private/.", tone="success") }}
+  {% endif %}
+  {% if imported %}
+    {{ banner("Imported CV saved to data/private/master_cv.json. Switched to Private Mode.", tone="success") }}
+  {% endif %}
+  {% if copied_demo %}
+    {{ banner("Initialised Private Mode with the synthetic template — replace with your real details and save.", tone="info") }}
+  {% endif %}
+  {% if error_message %}
+    {{ banner(error_message, tone="error", title="Profile error") }}
+  {% endif %}
+
+  {% if is_readonly %}
+    {{ banner(
+      "You are inspecting the committed synthetic Demo profile (read-only). Switch to Private Mode or copy the Demo structure to start editing your real CV.",
+      tone="warn",
+      title="Demo profile is read-only"
+    ) }}
+  {% endif %}
+
+  <!-- URL-synced sub-tabs -->
+  <nav aria-label="Profile sections" class="flex items-center gap-1 border-b border-[var(--border)]">
+    {% set ptabs = [
+      ('cv', 'Master CV (Structured)'),
+      ('evidence', 'Extended Evidence (Markdown)'),
+      ('import', 'Import DOCX / PDF')
+    ] %}
+    {% for key, lbl in ptabs %}
+      <a href="/profile?tab={{ key }}"
+         class="px-3 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors
+                {% if active_tab == key %}
+                  border-[var(--accent)] text-[var(--accent)]
+                {% else %}
+                  border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]
+                {% endif %}">
+        {{ lbl }}
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if active_tab == 'cv' %}
+  <script type="application/json" id="master-cv-bootstrap">{{ master_cv_json | safe }}</script>
+
+  <form method="post"
+        action="/profile/cv"
+        x-data="masterCvEditor()"
+        @submit="syncHiddenJson()"
+        class="space-y-6">
+    <input type="hidden" name="cv_json" x-ref="cvJsonInput">
+
+    <!-- Top Action Bar -->
+    {% if not is_readonly %}
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2">
+        <button type="button" @click="rawMode = !rawMode" class="btn-outline-app btn-sm">
+          <span x-text="rawMode ? 'Switch to Form Editor' : 'Edit Raw JSON'"></span>
+        </button>
+      </div>
+      {{ primary_button("Save Master CV", type="submit") }}
+    </div>
+    {% endif %}
+
+    <!-- Raw JSON Mode -->
+    <div x-show="rawMode" x-cloak class="app-panel p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold">Raw Master CV JSON</h2>
+        <button type="button" @click="applyRawJson()" class="btn-outline-app btn-sm">Apply JSON to form</button>
+      </div>
+      <textarea x-model="rawJsonText"
+                rows="24"
+                class="app-input font-mono text-xs resize-y"
+                {% if is_readonly %}readonly{% endif %}></textarea>
+      <p x-show="rawError" x-text="rawError" class="text-xs text-[var(--status-error)]"></p>
+    </div>
+
+    <!-- Structured Form Mode -->
+    <div x-show="!rawMode" class="space-y-6">
+
+      <!-- 1. Header -->
+      <section class="app-panel p-5 space-y-4">
+        <h2 class="text-sm font-semibold text-[var(--text-primary)]">Header &amp; Contact</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Full name</label>
+            <input type="text" x-model="cv.header.full_name" class="app-input" {% if is_readonly %}readonly{% endif %}>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Default headline</label>
+            <input type="text" x-model="cv.header.headline" class="app-input" placeholder="Senior Data Engineer | Cloud Lakehouse & dbt" {% if is_readonly %}readonly{% endif %}>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Location</label>
+            <input type="text" x-model="cv.header.location" class="app-input" placeholder="London, UK" {% if is_readonly %}readonly{% endif %}>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Phone</label>
+            <input type="text" x-model="cv.header.phone" class="app-input" {% if is_readonly %}readonly{% endif %}>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Email</label>
+            <input type="email" x-model="cv.header.email" class="app-input" {% if is_readonly %}readonly{% endif %}>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-[var(--border)] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-medium text-[var(--text-muted)]">Links (LinkedIn, GitHub, Portfolio)</span>
+            <button type="button" @click="cv.header.links.push({label: '', url: ''})" class="btn-outline-app btn-sm" {% if is_readonly %}disabled title="Switch to Private Mode to edit"{% endif %}>Add link</button>
+          </div>
+          <template x-for="(lnk, idx) in cv.header.links" :key="idx">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input type="text" x-model="lnk.label" placeholder="LinkedIn" class="app-input sm:col-span-3" {% if is_readonly %}readonly{% endif %}>
+              <input type="url" x-model="lnk.url" placeholder="https://..." class="app-input sm:col-span-8" {% if is_readonly %}readonly{% endif %}>
+              {% if not is_readonly %}
+              <button type="button" @click="cv.header.links.splice(idx, 1)" class="btn-danger-app btn-sm sm:col-span-1">Remove</button>
+              {% endif %}
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- 2. Summary -->
+      <section class="app-panel p-5 space-y-2">
+        <div class="flex items-baseline justify-between">
+          <h2 class="text-sm font-semibold text-[var(--text-primary)]">Professional Summary</h2>
+          <span class="text-xs text-[var(--text-muted)]">Separate multiple paragraphs with a blank line</span>
+        </div>
+        <textarea x-model="cv.summary" rows="5" class="app-input resize-y" {% if is_readonly %}readonly{% endif %}></textarea>
+      </section>
+
+      <!-- 3. Categorised Technical Skills -->
+      <section class="app-panel p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-[var(--text-primary)]">Technical Skills</h2>
+          <button type="button" @click="addSkillGroup()" class="btn-outline-app btn-sm" {% if is_readonly %}disabled title="Switch to Private Mode to edit"{% endif %}>Add skill category</button>
+        </div>
+        <div class="divide-y divide-[var(--border)]">
+          <template x-for="(sg, idx) in cv.skill_groups" :key="sg.id || idx">
+            <div class="py-3 first:pt-0 last:pb-0 grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+              <div class="sm:col-span-4">
+                <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Category</label>
+                <input type="text" x-model="sg.category" class="app-input" {% if is_readonly %}readonly{% endif %}>
+              </div>
+              <div class="sm:col-span-7">
+                <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Skills (comma-separated)</label>
+                <input type="text"
+                       :value="sg.skills.join(', ')"
+                       @input="sg.skills = $event.target.value.split(',').map(s => s.trim()).filter(Boolean)"
+                       class="app-input"
+                       {% if is_readonly %}readonly{% endif %}>
+              </div>
+              {% if not is_readonly %}
+              <div class="sm:col-span-1 pt-5 text-right">
+                <button type="button" @click="cv.skill_groups.splice(idx, 1)" class="btn-danger-app btn-sm">Remove</button>
+              </div>
+              {% endif %}
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- 4. Work Experience (Grouped Companies -> Nested Roles -> Bullets) -->
+      <section class="app-panel p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--text-primary)]">Work Experience</h2>
+            <p class="text-xs text-[var(--text-muted)]">Group multiple internal promotions under a single employer block.</p>
+          </div>
+          <button type="button" @click="addCompany()" class="btn-outline-app btn-sm" {% if is_readonly %}disabled title="Switch to Private Mode to edit"{% endif %}>Add company</button>
+        </div>
+
+        <div class="divide-y divide-[var(--border)]">
+          <template x-for="(comp, cIdx) in cv.experience" :key="comp.id || cIdx">
+            <div class="py-5 first:pt-0 last:pb-0 space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div class="sm:col-span-4">
+                  <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Company</label>
+                  <input type="text" x-model="comp.company" class="app-input" {% if is_readonly %}readonly{% endif %}>
+                </div>
+                <div class="sm:col-span-3">
+                  <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Location</label>
+                  <input type="text" x-model="comp.location" class="app-input" {% if is_readonly %}readonly{% endif %}>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Start</label>
+                  <input type="text" x-model="comp.start_date" placeholder="Jul 2025" class="app-input" {% if is_readonly %}readonly{% endif %}>
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">End</label>
+                  <input type="text" x-model="comp.end_date" placeholder="Present" class="app-input" {% if is_readonly %}readonly{% endif %}>
+                </div>
+                {% if not is_readonly %}
+                <div class="sm:col-span-1 text-right">
+                  <button type="button" @click="cv.experience.splice(cIdx, 1)" class="btn-danger-app btn-sm">Remove</button>
+                </div>
+                {% endif %}
+              </div>
+
+              <!-- Roles under this company -->
+              <div class="pl-4 border-l border-[var(--border)] space-y-4">
+                <template x-for="(role, rIdx) in comp.roles" :key="role.id || rIdx">
+                  <div class="space-y-3 pb-3 border-b border-[var(--border)] last:border-b-0 last:pb-0">
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                      <div class="sm:col-span-6">
+                        <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Role title</label>
+                        <input type="text" x-model="role.title" class="app-input" {% if is_readonly %}readonly{% endif %}>
+                      </div>
+                      <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Role start</label>
+                        <input type="text" x-model="role.start_date" placeholder="Optional" class="app-input" {% if is_readonly %}readonly{% endif %}>
+                      </div>
+                      <div class="sm:col-span-2">
+                        <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Role end</label>
+                        <input type="text" x-model="role.end_date" placeholder="Optional" class="app-input" {% if is_readonly %}readonly{% endif %}>
+                      </div>
+                      {% if not is_readonly %}
+                      <div class="sm:col-span-2 text-right">
+                        <button type="button" @click="comp.roles.splice(rIdx, 1)" class="btn-ghost-app btn-sm text-[var(--status-error)]">Remove role</button>
+                      </div>
+                      {% endif %}
+                    </div>
+
+                    <div>
+                      <label class="block text-xs font-medium text-[var(--text-muted)] mb-1">Optional role context (renders italic above bullets)</label>
+                      <input type="text" x-model="role.context" class="app-input" placeholder="Optional 1–2 sentence scope intro..." {% if is_readonly %}readonly{% endif %}>
+                    </div>
+
+                    <!-- Bullets -->
+                    <div class="space-y-2">
+                      <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-[var(--text-muted)]">Impact bullets</span>
+                        <button type="button" @click="addBullet(role)" class="btn-outline-app btn-sm" {% if is_readonly %}disabled title="Switch to Private Mode to edit"{% endif %}>Add bullet</button>
+                      </div>
+                      <template x-for="(b, bIdx) in role.bullets" :key="b.id || bIdx">
+                        <div class="flex items-start gap-2">
+                          <span class="text-xs font-mono text-[var(--text-muted)] pt-2.5 shrink-0 w-12" x-text="b.id || 'new'"></span>
+                          <textarea x-model="b.text" rows="2" class="app-input resize-y flex-1" {% if is_readonly %}readonly{% endif %}></textarea>
+                          {% if not is_readonly %}
+                          <button type="button" @click="role.bullets.splice(bIdx, 1)" class="btn-ghost-app btn-sm text-[var(--status-error)] mt-1">Remove</button>
+                          {% endif %}
+                        </div>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+
+                <div>
+                  <button type="button" @click="addRole(comp)" class="btn-outline-app btn-sm" {% if is_readonly %}disabled title="Switch to Private Mode to edit"{% endif %}>Add promoted role under this company</button>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <!-- 5. Education, Certifications, Projects, Interests -->
+      <section class="app-panel p-5 space-y-5">
+        <!-- Education -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[var(--text-primary)]">Education</h2>
+            <button type="button" @click="cv.education.push({id: '', degree: '', institution: '', start_date: '', end_date: '', details: ''})" class="btn-outline-app btn-sm" {% if is_readonly %}disabled title="Switch to Private Mode to edit"{% endif %}>Add education</button>
+          </div>
+          <template x-for="(edu, idx) in cv.education" :key="edu.id || idx">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input type="text" x-model="edu.degree" placeholder="Degree" class="app-input sm:col-span-5" {% if is_readonly %}readonly{% endif %}>
+              <input type="text" x-model="edu.institution" placeholder="University / Institution" class="app-input sm:col-span-3" {% if is_readonly %}readonly{% endif %}>
+              <input type="text" x-model="edu.start_date" placeholder="Sep 2021" class="app-input sm:col-span-1" {% if is_readonly %}readonly{% endif %}>
+              <input type="text" x-model="edu.end_date" placeholder="Jun 2025" class="app-input sm:col-span-2" {% if is_readonly %}readonly{% endif %}>
+              {% if not is_readonly %}
+              <button type="button" @click="cv.education.splice(idx, 1)" class="btn-danger-app btn-sm sm:col-span-1">Remove</button>
+              {% endif %}
+            </div>
+          </template>
+        </div>
+
+        <!-- Certifications -->
+        <div class="space-y-3 pt-4 border-t border-[var(--border)]">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[var(--text-primary)]">Certifications</h2>
+            <button type="button" @click="cv.certifications.push({id: '', name: '', issuer: '', date: ''})" class="btn-outline-app btn-sm" {% if is_readonly %}disabled title="Switch to Private Mode to edit"{% endif %}>Add certification</button>
+          </div>
+          <template x-for="(cert, idx) in cv.certifications" :key="cert.id || idx">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input type="text" x-model="cert.name" placeholder="Certification name" class="app-input sm:col-span-6" {% if is_readonly %}readonly{% endif %}>
+              <input type="text" x-model="cert.issuer" placeholder="Issuer" class="app-input sm:col-span-3" {% if is_readonly %}readonly{% endif %}>
+              <input type="text" x-model="cert.date" placeholder="2024" class="app-input sm:col-span-2" {% if is_readonly %}readonly{% endif %}>
+              {% if not is_readonly %}
+              <button type="button" @click="cv.certifications.splice(idx, 1)" class="btn-danger-app btn-sm sm:col-span-1">Remove</button>
+              {% endif %}
+            </div>
+          </template>
+        </div>
+
+        <!-- Projects -->
+        <div class="space-y-3 pt-4 border-t border-[var(--border)]">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[var(--text-primary)]">Projects (Optional)</h2>
+            <button type="button" @click="cv.projects.push({id: '', name: '', url: '', description: ''})" class="btn-outline-app btn-sm" {% if is_readonly %}disabled title="Switch to Private Mode to edit"{% endif %}>Add project</button>
+          </div>
+          <template x-for="(proj, idx) in cv.projects" :key="proj.id || idx">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input type="text" x-model="proj.name" placeholder="Project name" class="app-input sm:col-span-3" {% if is_readonly %}readonly{% endif %}>
+              <input type="url" x-model="proj.url" placeholder="https://github.com/..." class="app-input sm:col-span-3" {% if is_readonly %}readonly{% endif %}>
+              <input type="text" x-model="proj.description" placeholder="Short outcome description" class="app-input sm:col-span-5" {% if is_readonly %}readonly{% endif %}>
+              {% if not is_readonly %}
+              <button type="button" @click="cv.projects.splice(idx, 1)" class="btn-danger-app btn-sm sm:col-span-1">Remove</button>
+              {% endif %}
+            </div>
+          </template>
+        </div>
+
+        <!-- Interests & Leadership -->
+        <div class="space-y-3 pt-4 border-t border-[var(--border)]">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-[var(--text-primary)]">Interests &amp; Leadership (Optional)</h2>
+            <button type="button" @click="cv.interests.push({id: '', title: '', description: ''})" class="btn-outline-app btn-sm" {% if is_readonly %}disabled title="Switch to Private Mode to edit"{% endif %}>Add interest</button>
+          </div>
+          <template x-for="(item, idx) in cv.interests" :key="item.id || idx">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+              <input type="text" x-model="item.title" placeholder="Title (e.g. Community & Mentoring)" class="app-input sm:col-span-4" {% if is_readonly %}readonly{% endif %}>
+              <input type="text" x-model="item.description" placeholder="Brief description" class="app-input sm:col-span-7" {% if is_readonly %}readonly{% endif %}>
+              {% if not is_readonly %}
+              <button type="button" @click="cv.interests.splice(idx, 1)" class="btn-danger-app btn-sm sm:col-span-1">Remove</button>
+              {% endif %}
+            </div>
+          </template>
+        </div>
+      </section>
+
+    </div>
+  </form>
+
+  <script>
+    function masterCvEditor() {
+      const initial = JSON.parse(document.getElementById("master-cv-bootstrap").textContent || "{}");
+      return {
+        cv: initial,
+        rawMode: false,
+        rawJsonText: JSON.stringify(initial, null, 2),
+        rawError: "",
+        init() {
+          this.$watch("rawMode", (val) => {
+            if (val) {
+              this.rawJsonText = JSON.stringify(this.cv, null, 2);
+              this.rawError = "";
+            }
+          });
+        },
+        applyRawJson() {
+          try {
+            this.cv = JSON.parse(this.rawJsonText);
+            this.rawError = "";
+            this.rawMode = false;
+          } catch (e) {
+            this.rawError = "Invalid JSON: " + e.message;
+          }
+        },
+        syncHiddenJson() {
+          if (this.rawMode) {
+            this.$refs.cvJsonInput.value = this.rawJsonText;
+          } else {
+            this.$refs.cvJsonInput.value = JSON.stringify(this.cv);
+          }
+        },
+        addSkillGroup() {
+          const n = (this.cv.skill_groups?.length || 0) + 1;
+          this.cv.skill_groups.push({ id: `sg_${n}`, category: "", skills: [] });
+        },
+        addCompany() {
+          const c = (this.cv.experience?.length || 0) + 1;
+          this.cv.experience.push({
+            id: `comp_${c}`,
+            company: "",
+            location: "",
+            start_date: "",
+            end_date: "",
+            roles: [{ id: `role_${Date.now().toString(36)}`, title: "", start_date: "", end_date: "", context: "", bullets: [{ id: `b_${Date.now().toString(36)}`, text: "" }] }]
+          });
+        },
+        addRole(comp) {
+          comp.roles.push({
+            id: `role_${Date.now().toString(36)}`,
+            title: "",
+            start_date: "",
+            end_date: "",
+            context: "",
+            bullets: [{ id: `b_${Date.now().toString(36)}`, text: "" }]
+          });
+        },
+        addBullet(role) {
+          role.bullets.push({ id: `b_${Date.now().toString(36)}`, text: "" });
+        }
+      };
+    }
+  </script>
+
+  {% elif active_tab == 'evidence' %}
+  <form method="post" action="/profile/evidence" class="app-panel p-5 space-y-4" x-data="{ text: '' }" x-init="text = $refs.evArea.value">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-semibold text-[var(--text-primary)]">Extended Evidence &amp; Promotion Portfolio</h2>
+        <p class="text-xs text-[var(--text-muted)] mt-0.5">
+          Store extra project deep-dives, promotion docs, and verified metrics. Gemini cites verbatim excerpts from here when suggesting new bullets or answering portal questions.
+        </p>
+      </div>
+      <span class="text-xs font-mono tabular-nums text-[var(--text-muted)]"
+            x-text="(text.trim() ? text.trim().split(/\s+/).length : 0) + ' words'"></span>
+    </div>
+
+    <textarea x-ref="evArea"
+              name="evidence_md"
+              x-model="text"
+              rows="22"
+              placeholder="# Extended Evidence&#10;&#10;## Company — Project Name&#10;- Verified achievement with exact metrics..."
+              class="app-input font-mono text-xs resize-y"
+              {% if is_readonly %}readonly{% endif %}>{{ evidence_md }}</textarea>
+
+    {% if not is_readonly %}
+    <div class="flex justify-end">
+      {{ primary_button("Save extended evidence", type="submit") }}
+    </div>
+    {% endif %}
+  </form>
+
+  {% elif active_tab == 'import' %}
+  <div class="space-y-5 max-w-3xl">
+    <form method="post"
+          action="/profile/import"
+          enctype="multipart/form-data"
+          class="app-panel p-5 space-y-4">
+      <div>
+        <h2 class="text-sm font-semibold text-[var(--text-primary)]">Import Existing CV (.docx or .pdf)</h2>
+        <p class="text-xs text-[var(--text-muted)] mt-0.5">
+          Uses <code class="font-mono">{{ app_settings.model_fast }}</code> (<code class="font-mono">thinking_level=low</code>) to parse your CV into structured JSON without rewriting your bullets. Review before saving to <code class="font-mono">data/private/master_cv.json</code>.
+        </p>
+      </div>
+
+      <div>
+        <label for="cv_file" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Select CV file (.docx, .pdf, .md, .txt)</label>
+        <input id="cv_file" name="cv_file" type="file" accept=".docx,.pdf,.md,.txt" required class="app-input">
+      </div>
+
+      <div class="flex justify-end">
+        {{ primary_button("Parse CV into JSON", type="submit", disabled=(not has_gemini_api_key)) }}
+      </div>
+    </form>
+
+    {% if imported_preview_json %}
+    <form method="post" action="/profile/import/apply" class="app-panel p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-[var(--text-primary)]">Parsed Master CV Preview</h2>
+          <p class="text-xs text-[var(--text-muted)]">Inspect or tweak the JSON below, then save to Private Mode.</p>
+        </div>
+        {{ primary_button("Save to Private Master CV", type="submit") }}
+      </div>
+      <textarea name="imported_json" rows="22" class="app-input font-mono text-xs resize-y">{{ imported_preview_json }}</textarea>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

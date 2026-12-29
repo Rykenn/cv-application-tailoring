@@ -1,0 +1,60 @@
+{% from "components/badges.html" import status_badge %}
+
+{% if applications %}
+  {% for app in applications %}
+  <tr class="hover:bg-[var(--surface-subtle)] transition-colors">
+    <td class="py-3 px-4">
+      <a href="/applications/{{ app.id }}?tab=tailor" class="block group">
+        <div class="font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
+          {{ app.company }}
+        </div>
+        <div class="text-xs text-[var(--text-muted)] mt-0.5">
+          {{ app.role_title }}
+        </div>
+      </a>
+    </td>
+    <td class="py-3 px-4 text-sm text-[var(--text-muted)] hidden md:table-cell">
+      {{ app.location or "—" }}
+    </td>
+    <td class="py-3 px-4">
+      {{ status_badge(app.status) }}
+    </td>
+    <td class="py-3 px-4 text-right tabular-nums text-sm">
+      {% if app.has_tailoring %}
+        <span class="text-[var(--text-primary)] font-medium">{{ app.accepted_count }}</span>
+        <span class="text-[var(--text-muted)]">/ {{ app.total_proposals }}</span>
+      {% else %}
+        <span class="text-xs text-[var(--text-muted)]">Not run</span>
+      {% endif %}
+    </td>
+    <td class="py-3 px-4 text-right tabular-nums text-xs text-[var(--text-muted)] hidden sm:table-cell whitespace-nowrap">
+      {{ app.updated_at | short_date }}
+    </td>
+    <td class="py-3 px-4 text-right whitespace-nowrap">
+      <div class="inline-flex items-center gap-1.5">
+        <a href="/applications/{{ app.id }}?tab=tailor" class="btn-outline-app btn-sm">Open</a>
+        <form method="post"
+              action="/applications/{{ app.id }}/delete"
+              data-company="{{ app.company }}"
+              onsubmit="return confirm('Delete application for ' + this.dataset.company + '?');"
+              class="inline">
+          <button type="submit" class="btn-danger-app btn-sm">Delete</button>
+        </form>
+      </div>
+    </td>
+  </tr>
+  {% endfor %}
+{% else %}
+  <tr>
+    <td colspan="6" class="py-12 px-4 text-center">
+      <p class="text-sm font-medium text-[var(--text-primary)]">No applications found</p>
+      <p class="text-xs text-[var(--text-muted)] mt-1">
+        {% if q or (status and status != 'all') %}
+          Try clearing your search or status filter.
+        {% else %}
+          Add your first job description to start tailoring your CV.
+        {% endif %}
+      </p>
+    </td>
+  </tr>
+{% endif %}

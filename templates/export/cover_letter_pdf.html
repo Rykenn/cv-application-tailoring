@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <title>{{ cv.header.full_name }} — Cover Letter ({{ company }})</title>
+  <style>
+    {{ print_css | safe }}
+    @page {
+      size: {{ 'letter' if spec.page_size == 'Letter' else 'A4' }};
+      margin: {{ spec.margin_mm }}mm;
+    }
+    :root {
+      --cv-font: {{ spec.css_font_stack }};
+      --cv-page-width: {{ spec.page_width_mm }}mm;
+      --cv-page-height: {{ spec.page_height_mm }}mm;
+      --cv-margin: {{ spec.margin_mm }}mm;
+    }
+    body { margin: 0; background: #F1F5F9; font-family: ui-sans-serif, system-ui, sans-serif; }
+    .print-toolbar {
+      background: #FFFFFF; border-bottom: 1px solid #E2E8F0; padding: 10px 20px;
+      display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #0F172A;
+    }
+    .print-toolbar button, .print-toolbar a {
+      background: #2563EB; color: #FFFFFF; border: none; border-radius: 6px;
+      padding: 6px 12px; font-size: 13px; font-weight: 500; cursor: pointer; text-decoration: none;
+    }
+    .print-toolbar a.secondary { background: #FFFFFF; color: #0F172A; border: 1px solid #CBD5E1; margin-right: 8px; }
+    .print-sheet-wrap { padding: 20px; }
+    @media print { .print-sheet-wrap { padding: 0; } }
+  </style>
+</head>
+<body>
+  {% if show_print_toolbar %}
+  <div class="print-toolbar no-print">
+    <span>Cover Letter Print / Save PDF — {{ spec.page_size }} · {{ spec.font_name }} · 18mm margins</span>
+    <div>
+      <a href="/applications/{{ app_id }}?tab=cover_letter" class="secondary">Back to workspace</a>
+      <button type="button" onclick="window.print()">Print / Save PDF</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="print-sheet-wrap">
+    <article class="cv-paper-surface cv-preview-scaled">
+      <header>
+        <h1 class="cv-name">{{ cv.header.full_name }}</h1>
+        {% if cv.header.headline %}<p class="cv-headline">{{ cv.header.headline }}</p>{% endif %}
+        <p class="cv-contact">
+          {%- set contact_parts = [] -%}
+          {%- if cv.header.location -%}{%- set _ = contact_parts.append(cv.header.location) -%}{%- endif -%}
+          {%- if cv.header.phone -%}{%- set _ = contact_parts.append(cv.header.phone) -%}{%- endif -%}
+          {{ contact_parts | join(' | ') }}
+          {%- if cv.header.email -%}
+            {%- if contact_parts %} | {% endif -%}<a href="mailto:{{ cv.header.email }}">{{ cv.header.email }}</a>
+          {%- endif -%}
+          {%- for lnk in cv.header.links -%}
+            {%- if lnk.url %} | <a href="{{ lnk.url }}">{{ lnk.url }}</a>{% endif -%}
+          {%- endfor -%}
+        </p>
+      </header>
+
+      <p class="cv-cl-date">{{ uk_date }}</p>
+      <p class="cv-entry-primary" style="margin-bottom: 11pt;">Application: {{ role_title }} — {{ company }}</p>
+
+      {% for para in paragraphs %}
+        <p class="cv-cl-paragraph" style="white-space: pre-line;">{{ para }}</p>
+      {% endfor %}
+    </article>
+  </div>
+</body>
+</html>
