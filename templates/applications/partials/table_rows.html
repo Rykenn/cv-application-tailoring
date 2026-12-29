@@ -3,23 +3,23 @@
 {% if applications %}
   {% for app in applications %}
   <tr class="hover:bg-[var(--surface-subtle)] transition-colors">
-    <td class="py-3 px-4">
-      <a href="/applications/{{ app.id }}?tab=tailor" class="block group">
+    <td class="py-3 px-3 sm:px-4 min-w-0">
+      <a href="/applications/{{ app.id }}?tab=tailor" class="block group break-words">
         <div class="font-medium text-[var(--text-primary)] group-hover:text-[var(--accent)] transition-colors">
           {{ app.company }}
         </div>
         <div class="text-xs text-[var(--text-muted)] mt-0.5">
-          {{ app.role_title }}
+          {{ app.role_title }}{% if app.has_tailoring %}<span class="sm:hidden tabular-nums"> · {{ app.accepted_count }}/{{ app.total_proposals }}</span>{% endif %}
         </div>
       </a>
     </td>
-    <td class="py-3 px-4 text-sm text-[var(--text-muted)] hidden md:table-cell">
+    <td class="py-3 px-3 sm:px-4 text-sm text-[var(--text-muted)] hidden md:table-cell max-w-[240px] truncate"{% if app.location %} title="{{ app.location }}"{% endif %}>
       {{ app.location or "—" }}
     </td>
-    <td class="py-3 px-4">
+    <td class="py-3 px-3 sm:px-4 whitespace-nowrap">
       {{ status_badge(app.status) }}
     </td>
-    <td class="py-3 px-4 text-right tabular-nums text-sm">
+    <td class="py-3 px-3 sm:px-4 text-right tabular-nums text-sm hidden sm:table-cell whitespace-nowrap">
       {% if app.has_tailoring %}
         <span class="text-[var(--text-primary)] font-medium">{{ app.accepted_count }}</span>
         <span class="text-[var(--text-muted)]">/ {{ app.total_proposals }}</span>
@@ -27,20 +27,17 @@
         <span class="text-xs text-[var(--text-muted)]">Not run</span>
       {% endif %}
     </td>
-    <td class="py-3 px-4 text-right tabular-nums text-xs text-[var(--text-muted)] hidden sm:table-cell whitespace-nowrap">
+    <td class="py-3 px-3 sm:px-4 text-right tabular-nums text-xs text-[var(--text-muted)] hidden sm:table-cell whitespace-nowrap">
       {{ app.updated_at | short_date }}
     </td>
-    <td class="py-3 px-4 text-right whitespace-nowrap">
-      <div class="inline-flex items-center gap-1.5">
-        <a href="/applications/{{ app.id }}?tab=tailor" class="btn-outline-app btn-sm">Open</a>
-        <form method="post"
-              action="/applications/{{ app.id }}/delete"
-              data-company="{{ app.company }}"
-              onsubmit="return confirm('Delete application for ' + this.dataset.company + '?');"
-              class="inline">
-          <button type="submit" class="btn-danger-app btn-sm">Delete</button>
-        </form>
-      </div>
+    <td class="py-3 px-3 sm:px-4 text-right whitespace-nowrap">
+      <form method="post"
+            action="/applications/{{ app.id }}/delete"
+            data-company="{{ app.company }}"
+            onsubmit="return confirm('Delete application for ' + this.dataset.company + '?');"
+            class="inline">
+        <button type="submit" class="btn-danger-app btn-sm border-transparent hover:border-[var(--border)]">Delete</button>
+      </form>
     </td>
   </tr>
   {% endfor %}
@@ -55,6 +52,13 @@
           Add your first job description to start tailoring your CV.
         {% endif %}
       </p>
+      {% if q or (status and status != 'all') %}
+        <button type="button"
+                onclick="window.dispatchEvent(new CustomEvent('filters-clear'))"
+                class="btn-outline-app btn-sm mt-3">
+          Clear filters
+        </button>
+      {% endif %}
     </td>
   </tr>
 {% endif %}

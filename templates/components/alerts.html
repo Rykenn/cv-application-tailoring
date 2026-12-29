@@ -11,8 +11,8 @@
     'error': 'text-[var(--status-error)]',
     'success': 'text-[var(--status-success)]'
   } %}
-  <div role="status" class="rounded-md border px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-3 {{ tone_styles.get(tone, tone_styles['info']) }}">
-    <div class="min-w-0 flex-1">
+  <div role="status" class="rounded-md border px-4 py-3 text-sm flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-3 {{ tone_styles.get(tone, tone_styles['info']) }}">
+    <div class="min-w-0 sm:flex-1">
       {% if title %}<p class="font-medium {{ label_colors.get(tone, '') }}">{{ title }}</p>{% endif %}
       <p class="text-[var(--text-muted)] {% if title %}mt-0.5 text-xs{% endif %}">{{ message }}</p>
     </div>

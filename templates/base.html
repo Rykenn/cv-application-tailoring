@@ -97,9 +97,9 @@
   <div class="border-b border-[var(--border)] bg-[var(--surface-subtle)]">
     <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
       <span>
-        Viewing <strong class="font-medium text-[var(--text-primary)]">Demo Mode</strong> (synthetic Data Engineer profile &amp; isolated <code class="font-mono">demo.db</code>).
+        Viewing <strong class="font-medium text-[var(--text-primary)]">Demo Mode</strong><span class="hidden sm:inline"> (synthetic Data Engineer profile &amp; isolated <code class="font-mono">demo.db</code>)</span>.
         {% if not has_private_profile %}
-          Set up your personal CV in <a href="/profile" class="underline text-[var(--accent)]">Master Profile</a> to use Private Mode.
+          Set up your CV in <a href="/profile" class="underline text-[var(--accent)]">Master Profile</a> for Private Mode.
         {% endif %}
       </span>
       <form method="post" action="/settings/mode" class="inline">
