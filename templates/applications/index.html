@@ -6,24 +6,58 @@
 {% block title %}Applications — CV &amp; Application Tailor{% endblock %}
 
 {% block content %}
-<div x-data="{ newModalOpen: {{ 'true' if show_new_modal else 'false' }} }" class="space-y-6">
+<div data-q="{{ q }}"
+     data-status="{{ status or 'all' }}"
+     data-sort="{{ sort or 'updated_desc' }}"
+     x-data="{
+       newModalOpen: {{ 'true' if show_new_modal else 'false' }},
+       filterQ: $el.dataset.q || '',
+       filterStatus: $el.dataset.status || 'all',
+       filterSort: $el.dataset.sort || 'updated_desc',
+       tableError: '',
+       get hasActiveFilters() {
+         return this.filterQ.trim().length > 0 || (this.filterStatus && this.filterStatus !== 'all');
+       },
+       resetFilters() {
+         this.filterQ = '';
+         this.filterStatus = 'all';
+         this.tableError = '';
+         this.$nextTick(() => {
+           const form = document.getElementById('applications-filter-form');
+           if (form && window.htmx) {
+             window.htmx.trigger(form, 'filters:reset');
+           }
+         });
+       },
+       retryFilter() {
+         this.tableError = '';
+         const form = document.getElementById('applications-filter-form');
+         if (form && window.htmx) {
+           window.htmx.trigger(form, 'filters:reset');
+         }
+       }
+     }"
+     @filters-clear.window="resetFilters()"
+     @app-table-error="tableError = $event.detail"
+     @app-table-ok="tableError = ''"
+     class="space-y-4 sm:space-y-6">
 
   <!-- Header row: single primary action above the fold -->
-  <div class="flex flex-wrap items-center justify-between gap-4">
-    <div>
+  <div class="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+    <div class="min-w-0">
       <h1 class="text-xl font-semibold tracking-[-0.01em] text-[var(--text-primary)]">Applications</h1>
-      <p class="text-sm text-[var(--text-muted)] mt-0.5">
+      <p class="text-sm text-[var(--text-muted)] mt-0.5 hidden sm:block">
         Track UK Data Engineering roles, review grounded CV diffs, and draft tailored companion answers.
       </p>
     </div>
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 shrink-0">
       {{ primary_button("New application", type="button", attrs="@click='newModalOpen = true'") }}
     </div>
   </div>
 
   {% if not has_gemini_api_key %}
     {{ banner(
-      "GEMINI_API_KEY is not configured in .env yet. You can browse Demo Mode, edit your Master Profile, and export PDFs/DOCX immediately; add a key to run live Gemini tailoring and salary research.",
+      "No GEMINI_API_KEY in .env yet. Demo Mode, profile editing, and exports work; add a key to run live tailoring.",
       tone="warn",
       title="Gemini API key not configured",
       action_html='<a href="/settings" class="btn-outline-app btn-sm">Open settings</a>'
@@ -40,54 +74,71 @@
         action="/applications"
         hx-get="/applications/rows"
         hx-target="#applications-table-body"
-        hx-trigger="keyup changed delay:250ms from:#filter-q, change from:#filter-status, change from:#filter-sort"
+        hx-trigger="keyup changed delay:250ms from:#filter-q, search from:#filter-q, change from:#filter-status, change from:#filter-sort, filters:reset"
         hx-push-url="false"
         hx-indicator="#table-filter-indicator"
-        class="app-panel p-4 flex flex-col sm:flex-row sm:items-end gap-3"
-        onsubmit="
-          const params = new URLSearchParams(new FormData(this));
-          window.history.replaceState({}, '', '/applications?' + params.toString());
+        hx-on::after-swap="this.dispatchEvent(new CustomEvent('app-table-ok', { bubbles: true }))"
+        hx-on::response-error="this.dispatchEvent(new CustomEvent('app-table-error', { bubbles: true, detail: 'Could not load applications (HTTP ' + event.detail.xhr.status + ').' }))"
+        hx-on::send-error="this.dispatchEvent(new CustomEvent('app-table-error', { bubbles: true, detail: 'Network error while loading applications.' }))"
+        hx-on::after-request="
+          const p = new URLSearchParams(new FormData(this));
+          if (!p.get('q')) p.delete('q');
+          if (p.get('status') === 'all') p.delete('status');
+          if (p.get('sort') === 'updated_desc') p.delete('sort');
+          const qs = p.toString();
+          window.history.replaceState({}, '', qs ? '/applications?' + qs : '/applications');
         "
-        onchange="
-          const params = new URLSearchParams(new FormData(this));
-          window.history.replaceState({}, '', '/applications?' + params.toString());
-        ">
+        class="app-panel p-4 flex flex-col sm:flex-row sm:items-end gap-3">
     <div class="flex-1 min-w-0">
-      <label for="filter-q" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Search</label>
+      <div class="flex items-center justify-between gap-2 mb-1 h-4">
+        <label for="filter-q" class="block text-xs font-medium text-[var(--text-muted)]">Search</label>
+        <span id="table-filter-indicator"
+              aria-label="Loading applications"
+              class="htmx-indicator-fade inline-flex items-center justify-center w-4 h-4 text-[var(--text-muted)]">
+          <span class="spinner-sm"></span>
+        </span>
+      </div>
       <input id="filter-q"
              name="q"
              type="search"
+             x-model="filterQ"
              value="{{ q }}"
              placeholder="Filter by company, role title, or location..."
              class="app-input">
     </div>
-    <div class="w-full sm:w-44">
-      <label for="filter-status" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Status</label>
-      <select id="filter-status" name="status" class="app-input">
-        <option value="all" {% if status == 'all' or not status %}selected{% endif %}>All statuses</option>
-        {% for val, lbl in statuses %}
-          <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ lbl }}</option>
-        {% endfor %}
-      </select>
+    <div class="grid grid-cols-2 gap-3 sm:contents">
+      <div class="min-w-0 sm:w-44">
+        <label for="filter-status" class="block text-xs font-medium text-[var(--text-muted)] mb-1 leading-4">Status</label>
+        <select id="filter-status" name="status" x-model="filterStatus" class="app-input">
+          <option value="all" {% if status == 'all' or not status %}selected{% endif %}>All statuses</option>
+          {% for val, lbl in statuses %}
+            <option value="{{ val }}" {% if status == val %}selected{% endif %}>{{ lbl }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="min-w-0 sm:w-44">
+        <label for="filter-sort" class="block text-xs font-medium text-[var(--text-muted)] mb-1 leading-4">Sort by</label>
+        <select id="filter-sort" name="sort" x-model="filterSort" class="app-input">
+          <option value="updated_desc" {% if sort == 'updated_desc' %}selected{% endif %}>Recently updated</option>
+          <option value="created_desc" {% if sort == 'created_desc' %}selected{% endif %}>Newest added</option>
+          <option value="company_asc" {% if sort == 'company_asc' %}selected{% endif %}>Company (A–Z)</option>
+          <option value="status_asc" {% if sort == 'status_asc' %}selected{% endif %}>Status</option>
+        </select>
+      </div>
     </div>
-    <div class="w-full sm:w-44">
-      <label for="filter-sort" class="block text-xs font-medium text-[var(--text-muted)] mb-1">Sort by</label>
-      <select id="filter-sort" name="sort" class="app-input">
-        <option value="updated_desc" {% if sort == 'updated_desc' %}selected{% endif %}>Recently updated</option>
-        <option value="created_desc" {% if sort == 'created_desc' %}selected{% endif %}>Newest added</option>
-        <option value="company_asc" {% if sort == 'company_asc' %}selected{% endif %}>Company (A–Z)</option>
-        <option value="status_asc" {% if sort == 'status_asc' %}selected{% endif %}>Status</option>
-      </select>
-    </div>
-    <div class="flex items-center gap-2 shrink-0">
-      <span id="table-filter-indicator" class="htmx-indicator items-center gap-1.5 text-xs text-[var(--text-muted)]">
-        <span class="spinner-sm"></span>
-      </span>
-      {% if q or (status and status != 'all') %}
-        <a href="/applications" class="btn-ghost-app btn-sm">Clear</a>
-      {% endif %}
+    <div x-show="hasActiveFilters" x-cloak class="flex items-center sm:shrink-0">
+      <button type="button" @click="resetFilters()" class="btn-ghost-app btn-sm">Clear</button>
     </div>
   </form>
+
+  <!-- Inline HTMX error state -->
+  <div x-show="tableError"
+       x-cloak
+       role="alert"
+       class="rounded-md border border-[color-mix(in_srgb,var(--status-error)_35%,var(--border))] bg-[color-mix(in_srgb,var(--status-error)_9%,var(--surface))] px-4 py-3 text-sm flex flex-col items-start sm:flex-row sm:items-center sm:justify-between gap-3">
+    <p class="text-[var(--status-error)] font-medium" x-text="tableError"></p>
+    <button type="button" @click="retryFilter()" class="btn-outline-app btn-sm shrink-0">Retry</button>
+  </div>
 
   <!-- Applications Table -->
   <div class="app-panel overflow-hidden">
@@ -95,12 +146,12 @@
       <table class="w-full text-left border-collapse">
         <thead>
           <tr class="border-b border-[var(--border)] bg-[var(--surface-subtle)] text-xs font-medium text-[var(--text-muted)]">
-            <th class="py-2.5 px-4">Company &amp; Role</th>
-            <th class="py-2.5 px-4 hidden md:table-cell">Location</th>
-            <th class="py-2.5 px-4">Status</th>
-            <th class="py-2.5 px-4 text-right tabular-nums">Diff Review</th>
-            <th class="py-2.5 px-4 text-right tabular-nums hidden sm:table-cell">Updated</th>
-            <th class="py-2.5 px-4 text-right">Actions</th>
+            <th class="py-2.5 px-3 sm:px-4">Company &amp; Role</th>
+            <th class="py-2.5 px-3 sm:px-4 hidden md:table-cell">Location</th>
+            <th class="py-2.5 px-3 sm:px-4 whitespace-nowrap">Status</th>
+            <th class="py-2.5 px-3 sm:px-4 text-right tabular-nums hidden sm:table-cell whitespace-nowrap">Diff Review</th>
+            <th class="py-2.5 px-3 sm:px-4 text-right tabular-nums hidden sm:table-cell whitespace-nowrap">Updated</th>
+            <th class="py-2.5 px-3 sm:px-4 text-right whitespace-nowrap">Actions</th>
           </tr>
         </thead>
         <tbody id="applications-table-body" class="divide-y divide-[var(--border)]">
@@ -122,7 +173,7 @@
          class="app-panel w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6 space-y-4">
       <div class="flex items-center justify-between gap-4 border-b border-[var(--border)] pb-3">
         <div>
-          <h2 id="new-app-title" class="text-base font-semibold text-[var(--text-primary)]">New application</h2>
+          <h2 id="new-app-title" class="text-xl font-semibold tracking-[-0.01em] text-[var(--text-primary)]">New application</h2>
           <p class="text-xs text-[var(--text-muted)] mt-0.5">Paste the full job description to start tailoring your CV.</p>
         </div>
         <button type="button" @click="newModalOpen = false" class="btn-ghost-app btn-sm">Close</button>
